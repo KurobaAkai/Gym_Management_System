@@ -21,6 +21,15 @@ public class TrainerDao {
         return result;
     }
 
+    public Trainer find(int id) throws SQLException {
+        try (var ps = db.prepare("SELECT * FROM trainers WHERE id=? AND archived=FALSE", id);
+             var rs = ps.executeQuery()) {
+            if (!rs.next()) throw new GymException("Không tìm thấy huấn luyện viên.");
+            return new Trainer(id, rs.getString("full_name"), rs.getString("phone"), rs.getString("specialty"),
+                    rs.getString("work_schedule"), 0, rs.getBoolean("working"));
+        }
+    }
+
     public void save(Trainer t) throws SQLException {
         if (t.getId() == 0) {
             db.update("INSERT INTO trainers(full_name,phone,specialty,work_schedule,salary,working) VALUES(?,?,?,?,?,?)",

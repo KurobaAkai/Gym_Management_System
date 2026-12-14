@@ -2,7 +2,24 @@
 
 Nếu chỉ có một buổi, hãy tự chạy kịch bản dưới đây rồi mở `GymController.register()` và giải thích từng dòng. Sau đó đóng mã nguồn, vẽ lại sơ đồ lớp chính từ trí nhớ. Chỗ nào chưa giải thích được thì quay lại kiểm tra bằng debugger.
 
-## Demo khoảng 4 phút
+## Demo điểm khác biệt trong 90 giây
+
+- Đăng nhập **Huấn luyện viên**. Đổi từ Trần Thu Giang sang Cao Anh Thư để chỉ ra hai người cùng HLV nhưng có mục tiêu và bài tập khác nhau. Quay lại Giang. Giao một bài cho hôm nay, ghi thời lượng và hướng dẫn.
+- Đăng xuất rồi chọn **Hội viên**. Xem nội dung vừa giao, cập nhật hồ sơ thể trạng, chọn Hoàn thành và ghi phản hồi. Giải thích hội viên có thể phản hồi từ ngày được giao tập.
+- Vào lại **Huấn luyện viên**. Mở đúng người, chỉ tiến độ và phản hồi vừa lưu. Mở Lịch hướng dẫn để xem lịch của những người đang phụ trách, lọc bài chưa tập.
+- Khi được hỏi cách phân quyền, mở `GymController.checkMember()`. Tài khoản hội viên phải trùng mã hồ sơ. Với HLV, controller đọc lại phân công để ngăn truy cập sau khi đổi HLV. `WorkoutDao.complete()` kiểm tra đồng thời mã bài, hội viên, HLV, ngày và trạng thái.
+
+![Trình tự giao bài](giao-bai.png)
+
+### Ba câu hỏi về thiết kế
+
+**Tại sao tách Account khỏi Member và Trainer?** Tài khoản dùng cho xác thực. Hồ sơ dùng cho nghiệp vụ. Có thể tạo hồ sơ trước khi cấp quyền đăng nhập. Bảng account_links liên kết username với mã hội viên hoặc mã HLV. Hai cột mã có ràng buộc duy nhất.
+
+**Giáo án riêng được lưu thế nào?** FitnessProfile ghi điều hội viên muốn chia sẻ. Mỗi Workout lưu cặp memberId và trainerId cùng giờ, tên, khối lượng, hướng dẫn, trạng thái và phản hồi. Nhiều bài cùng giờ tạo thành một buổi. HLV đọc hồ sơ và quyết định giao bài. Không có thuật toán chẩn đoán.
+
+**Nếu hai người có cùng mã số 1 thì sao?** ID của HLV và hội viên nằm trong hai bảng khác nhau. Vai trò quyết định cột liên kết phải đọc. Nút ẩn ở giao diện chỉ hỗ trợ trải nghiệm, controller vẫn kiểm tra quyền và DAO giới hạn dữ liệu theo người đăng nhập.
+
+## Demo quản lý tại quầy khoảng 4 phút
 
 1. **0–30 giây.** Mở bản demo bằng nút Quản trị viên. Chỉ số hội viên, người còn hạn và doanh thu tháng được tính từ dữ liệu. Ghi nhớ doanh thu ban đầu.
 2. **30–75 giây.** Mở Hội viên, thêm một người với số điện thoại mới gồm 10 chữ số bắt đầu bằng 0. Gán HLV. Tìm bằng tên không dấu. Chọn người mới, thử Vào phòng để cho thấy chương trình chặn khi chưa có gói. Đóng thông báo và bấm Hủy.
@@ -39,7 +56,7 @@ Mỗi ngày dành khoảng 60–90 phút. Ưu tiên tự viết lại được m
 
 | Ngày | Mục tiêu | Bài tự làm và cách kiểm tra |
 |---|---|---|
-| 1 | Nắm bài toán và vai trò | Chạy demo hai vai trò, vẽ lại [use case](chuc-nang.png). Ghi ra hai thao tác nhân viên bị chặn. |
+| 1 | Nắm bài toán và vai trò | Chạy demo bốn vai trò, vẽ lại [use case](chuc-nang.png). Ghi ra hai thao tác nhân viên bị chặn. |
 | 2 | Hiểu lớp, đối tượng và kế thừa | Đọc Person, Member, Trainer. Tạo danh sách Person chứa cả hai kiểu con rồi gọi getCode() từng phần tử. Dự đoán mã trước khi chạy. |
 | 3 | Hiểu hạn tập và quy tắc dữ liệu | Tự viết lại isActive và nextStart. Viết một test khi ngày hết hạn là hôm nay. Thử gói một tháng bắt đầu 31/1. |
 | 4 | Nắm Strategy | Xem PaymentMethod và hai lớp triển khai. Debug một giao dịch tiền mặt và một giao dịch chuyển khoản. Giải thích vì sao controller gọi cùng một hàm. |
@@ -91,7 +108,7 @@ Mỗi ngày dành khoảng 60–90 phút. Ưu tiên tự viết lại được m
 
 **14. Nếu cô yêu cầu sửa tại chỗ thì làm thế nào?** Ví dụ đổi thời gian cảnh báo từ 7 thành 5 ngày. Tìm Member.status, đổi plusDays(7) thành plusDays(5), kiểm thử còn 4 ngày và 5 ngày, chạy lại app rồi so sánh. Không cần sửa SQL.
 
-**15. Hạn chế lớn nhất của bản này là gì?** Đây là ứng dụng quản lý tại quầy. Nó tải cả danh sách và xử lý JDBC trên luồng giao diện nên kết nối chậm có thể làm màn hình khựng. Thanh toán do nhân viên xác nhận. Hệ thống chưa có đăng ký online hoặc tích hợp ngân hàng.
+**15. Hạn chế lớn nhất của bản này là gì?** Đây là ứng dụng quản lý tại quầy và giáo án cá nhân. Nó tải cả danh sách và xử lý JDBC trên luồng giao diện nên kết nối chậm có thể làm màn hình khựng. Thanh toán do nhân viên xác nhận. Hệ thống chưa có đăng ký online hoặc tích hợp ngân hàng.
 
 ## Bài tập 10 phút trước khi thi
 

@@ -1,21 +1,35 @@
 # GymPro Student Edition
 
-Ứng dụng quản lý phòng tập tại quầy cho đồ án Java OOP. Chạy trên máy tính bằng Java 21, Swing, FlatLaf và JDBC. Thư mục dự án hoạt động độc lập với bản web.
+Ứng dụng quản lý phòng tập và giáo án cá nhân cho đồ án Java OOP. Chạy trên máy tính bằng Java 21, Swing, FlatLaf và JDBC. Thư mục dự án hoạt động độc lập với bản web.
 
 ## Chạy demo trên Windows
 
 1. Nếu có file `GymProStudent-Windows.zip`, giải nén **toàn bộ** vào thư mục có quyền ghi. Bản này kèm Java cho Windows x64.
 2. Nhấp đúp **Chay-GymPro.cmd**. Chờ tạo dữ liệu lần đầu. Giữ cửa sổ lệnh mở trong lúc dùng.
-3. Bấm **Quản trị viên** hoặc **Nhân viên** để điền sẵn thông tin, rồi chọn **Đăng nhập**.
+3. Chọn một trong bốn vai trò để điền sẵn thông tin, rồi chọn **Đăng nhập**.
 
 | Vai trò | Tài khoản demo | Mật khẩu demo | Quyền |
 |---|---|---|---|
-| Quản trị viên | admin | admin12345 | Toàn bộ chức năng, gồm quản lý HLV, lương, gói, lưu trữ |
+| Quản trị viên | admin | admin12345 | Quản lý tại quầy, HLV, lương, gói, lưu trữ và cấp tài khoản |
 | Nhân viên | staff | staff12345 | Xem tổng quan, hồ sơ HLV trừ lương, gói, hóa đơn. Thêm và sửa hội viên, thu tiền và ghi nhận vào hoặc ra |
+| Huấn luyện viên | trainer | trainer12345 | Xem hồ sơ và lịch phụ trách, giao bài theo từng hội viên, nhận phản hồi |
+| Hội viên | customer | customer12345 | Cập nhật thể trạng, xem giáo án, ghi nhận hoàn thành, xem HLV, gói, lịch sử tập và thanh toán cá nhân |
 
 Bản demo có 28 hồ sơ mẫu, 3 HLV, 4 gói. Ngày tháng tính theo lần đầu mở app. H2 lưu ở `data/student.mv.db` trong thư mục chạy. Hãy đóng ứng dụng trước khi sao chép dữ liệu. Chỉ mở một bản tại một thời điểm. Muốn demo lại từ đầu, giải nén bản mới vào thư mục khác. Dùng dữ liệu giả vì mật khẩu demo được công khai.
 
 ![Tổng quan](docs/tong-quan.png)
+
+## Demo giáo án riêng
+
+1. Chọn **Hội viên**. Hồ sơ mẫu là Trần Thu Giang. Bấm **Cập nhật thể trạng** để ghi mục tiêu, kinh nghiệm và lưu ý bạn muốn chia sẻ với HLV. Đăng xuất.
+2. Đăng nhập **Huấn luyện viên**. Chuyển giữa Trần Thu Giang và Cao Anh Thư để so sánh hai giáo án. Chọn lại Giang, bấm **Giao bài tập**, nhập ngày giờ, bài, khối lượng và lời hướng dẫn. Có thể thêm nhiều bài vào cùng một buổi.
+3. Trở lại **Hội viên**, chọn **Hoàn thành** trên một bài đã đến ngày tập, nhập cảm nhận. Đăng nhập lại HLV để xem phản hồi dưới bài đã hoàn thành. Dùng **Làm mới** để tải lại dữ liệu.
+4. Khi cần tạo thêm người dùng, đăng nhập **Quản trị viên**, chọn dòng ở trang **Hội viên** hoặc **Huấn luyện viên**, bấm **Tài khoản** để cấp tên đăng nhập và mật khẩu hoặc xem tên đăng nhập đã cấp. Sửa hồ sơ hội viên để phân công HLV.
+
+HLV tự thiết kế nội dung từ thông tin hội viên chia sẻ. Ứng dụng không tự đánh giá y khoa hoặc tự sinh bài tập. Bài đã hoàn thành được khóa. Đổi HLV sẽ hủy những bài chưa hoàn thành của HLV trước. Học viên vẫn xem được lịch sử đã hoàn thành, HLV mới chỉ thấy bài do mình giao. Tạm nghỉ sẽ chặn quyền HLV. Tài khoản liên kết với hồ sơ đã lưu trữ sẽ không đăng nhập được.
+
+![Giáo án của HLV](docs/hlv.png)
+![Giáo án của hội viên](docs/hoi-vien-tap.png)
 
 ## Mở mã nguồn
 
@@ -50,7 +64,7 @@ $env:GYM_STAFF_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Ma
 .\Chay-GymPro.cmd --mysql
 ```
 
-Các lần sau chỉ cần ba biến `GYM_DB_*` và tham số `--mysql`. App tự tạo bảng từ `src/main/resources/schema.sql`. MySQL ban đầu chỉ có hai tài khoản, hãy thêm HLV và gói trước khi đăng ký hội viên. Dữ liệu demo H2 và MySQL độc lập. Khi chạy bản MySQL, lỗi kết nối sẽ hiện thông báo và dừng.
+Các lần sau chỉ cần ba biến `GYM_DB_*` và tham số `--mysql`. App tự tạo bảng từ `src/main/resources/schema.sql`. MySQL ban đầu chỉ có admin và staff. Admin thêm HLV, gói, hội viên và cấp tài khoản từ từng hồ sơ. Bản cập nhật tự tạo thêm account_links, fitness_profiles và workouts. Khi nâng cấp demo cũ, hai tài khoản mẫu chỉ được tạo nếu hồ sơ gốc của Ngô Tuấn Anh và Trần Thu Giang vẫn khớp, còn liên kết và chưa có tài khoản. Nếu dữ liệu cũ đã thay đổi, hãy cấp tài khoản từ giao diện Admin. Dữ liệu demo H2 và MySQL độc lập. Khi chạy bản MySQL, lỗi kết nối sẽ hiện thông báo và dừng.
 
 ## Chức năng và phạm vi
 
@@ -64,7 +78,7 @@ Các lần sau chỉ cần ba biến `GYM_DB_*` và tham số `--mysql`. App t�
 ## Tài liệu học và kiểm thử
 
 - [Lộ trình 7 ngày, kịch bản demo và câu hỏi vấn đáp](docs/ON-BAO-VE.md)
-- [Sơ đồ lớp](docs/lop.png) · [Use case](docs/chuc-nang.png) · [Sequence gia hạn](docs/gia-han.png). Mã PlantUML nằm cạnh từng ảnh.
+- [Sơ đồ lớp](docs/lop.png) · [Use case](docs/chuc-nang.png) · [Sequence giao bài](docs/giao-bai.png) · [Sequence gia hạn](docs/gia-han.png). Mã PlantUML nằm cạnh từng ảnh.
 - [Đăng nhập](docs/dang-nhap.png) · [Hội viên](docs/hoi-vien.png) · [Giao diện tối](docs/ban-dem.png)
-- Mã nguồn có `GymTest` kiểm tra nghiệp vụ trên H2 trong bộ nhớ và `ScreenTest` kiểm tra Swing. Ảnh sau kiểm thử ở `target/`. Lệnh `clean` làm mới thư mục này, hãy giữ bản nén ở ngoài thư mục đó.
+- Mã nguồn có `GymTest` kiểm tra nghiệp vụ trên H2 trong bộ nhớ cùng `CoachingTest` kiểm tra phân quyền, giao bài và phản hồi. `ScreenTest` kiểm tra Swing. Ảnh sau kiểm thử ở `target/`. Lệnh `clean` làm mới thư mục này, hãy giữ bản nén ở ngoài thư mục đó.
 - Thư viện Maven gồm FlatLaf, H2, MySQL Connector/J và JUnit 5 cho kiểm thử. Bản Windows kèm runtime rút gọn từ Amazon Corretto 21. Thông báo của runtime ở `runtime/legal`. Xem phiên bản trong `pom.xml` của bản mã nguồn.

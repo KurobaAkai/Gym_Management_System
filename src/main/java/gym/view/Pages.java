@@ -44,6 +44,7 @@ class Pages {
         grid.action(button("Sửa", () -> forms.member(grid.selected())));
         grid.action(button("Đăng ký / Gia hạn", () -> forms.register(grid.selected())));
         grid.action(button("Vào phòng", () -> forms.enter(grid.selected())));
+        if (admin) grid.action(button("Tài khoản", () -> forms.account(grid.selected())));
         if (admin) grid.action(button("Lưu trữ", () -> {
             Member m = grid.selected();
             archive(m.toString(), () -> c.remove(m));
@@ -65,6 +66,7 @@ class Pages {
         if (admin) {
             grid.action(primary("+   Thêm HLV", () -> forms.trainer(null)));
             grid.action(button("Sửa", () -> forms.trainer(grid.selected())));
+            grid.action(button("Tài khoản", () -> forms.account(grid.selected())));
             grid.action(button("Lưu trữ", () -> {
                 Trainer t = grid.selected();
                 archive(t.toString(), () -> c.remove(t));
@@ -99,6 +101,7 @@ class Pages {
         grid.widths(90, 180, 174, 174, 115);
         grid.chronological(2);
         grid.chronological(3);
+        if (!c.account().isDesk()) return grid;
         grid.action(primary("Ghi nhận vào", () -> forms.enter(null)));
         grid.action(button("Ghi nhận ra", () -> {
             Visit visit = grid.selected();

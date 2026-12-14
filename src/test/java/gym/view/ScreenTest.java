@@ -43,6 +43,28 @@ class ScreenTest {
                     app.open(2);
                     assertNull(find(app, "+   Thêm HLV"));
                     Ui.theme(false);
+                    for (String role : new String[]{"Huấn luyện viên", "Hội viên"}) {
+                        find(login, role).doClick();
+                        find(login, "Đăng nhập").doClick();
+                        MainPanel personal = new MainPanel(c, true, c::logout);
+                        String type = c.account().isTrainer() ? "trainer" : "customer";
+                        assertNull(find(personal, "+   Đăng ký gói"));
+                        assertNotNull(find(personal, c.account().isTrainer() ? "+   Giao bài tập" : "Hoàn thành"));
+                        paint(personal, type, 1210, 750);
+                        paint(personal, type + "-small", 950, 570);
+                        if (c.account().isTrainer()) {
+                            JButton edit = find(personal, "Sửa");
+                            int x = SwingUtilities.convertPoint(edit, edit.getWidth(), 0, personal).x;
+                            assertTrue(x <= 950);
+                            assertEquals(1, c.workouts(c.roster().get(1).getId()).size());
+                        }
+                        for (int i = 1; i < 4; i++) {
+                            personal.open(i);
+                            paint(personal, type + i, 1210, 750);
+                            assertNull(find(personal, "Ghi nhận ra"));
+                        }
+                        find(personal, "Đăng xuất").doClick();
+                    }
                     DataTable<String> grid = new DataTable<>(List.of("Vũ","Đào","An"), new String[]{"Tên"}, s -> new Object[]{s});
                     JTable table = (JTable) ((JScrollPane)grid.getComponent(1)).getViewport().getView();
                     table.getRowSorter().toggleSortOrder(0);

@@ -39,6 +39,7 @@ class GymTest {
         try (Database db = Database.open(true)) {
             if (!new AccountDao(db).empty()) throw new IllegalStateException("Cần database trống");
             checkWorkflow(db);
+            CoachingTest.workflow(db);
             System.out.println("MYSQL WORKFLOW OK");
         }
     }

@@ -53,3 +53,32 @@ CREATE TABLE IF NOT EXISTS visits (
     active_member INT UNIQUE,
     FOREIGN KEY (member_id) REFERENCES members(id)
 );
+CREATE TABLE IF NOT EXISTS account_links (
+    username VARCHAR(40) PRIMARY KEY,
+    member_id INT UNIQUE,
+    trainer_id INT UNIQUE,
+    FOREIGN KEY (username) REFERENCES accounts(username),
+    FOREIGN KEY (member_id) REFERENCES members(id),
+    FOREIGN KEY (trainer_id) REFERENCES trainers(id)
+);
+CREATE TABLE IF NOT EXISTS fitness_profiles (
+    member_id INT PRIMARY KEY,
+    goal VARCHAR(100) NOT NULL,
+    experience VARCHAR(60) NOT NULL,
+    preferences VARCHAR(250) NOT NULL,
+    FOREIGN KEY (member_id) REFERENCES members(id)
+);
+CREATE TABLE IF NOT EXISTS workouts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    member_id INT NOT NULL,
+    trainer_id INT NOT NULL,
+    scheduled_at DATETIME NOT NULL,
+    exercise VARCHAR(100) NOT NULL,
+    volume_text VARCHAR(80) NOT NULL,
+    guidance VARCHAR(250) NOT NULL,
+    feedback VARCHAR(250),
+    completed BOOLEAN NOT NULL DEFAULT FALSE,
+    cancelled BOOLEAN NOT NULL DEFAULT FALSE,
+    FOREIGN KEY (member_id) REFERENCES members(id),
+    FOREIGN KEY (trainer_id) REFERENCES trainers(id)
+);

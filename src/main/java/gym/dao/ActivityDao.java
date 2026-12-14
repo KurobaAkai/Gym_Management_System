@@ -18,9 +18,9 @@ public class ActivityDao {
                 p.getPrice(), method, ref, time);
     }
 
-    public List<Invoice> invoices() throws SQLException {
+    public List<Invoice> invoices(int memberId) throws SQLException {
         List<Invoice> result = new ArrayList<>();
-        try (var ps = db.prepare("SELECT * FROM invoices ORDER BY paid_at DESC,id DESC"); var rs = ps.executeQuery()) {
+        try (var ps = db.prepare("SELECT * FROM invoices WHERE (?=0 OR member_id=?) ORDER BY paid_at DESC,id DESC", memberId, memberId); var rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.add(new Invoice(rs.getInt("id"), rs.getInt("member_id"), rs.getString("member_name"),
                         rs.getString("plan_name"), rs.getObject("start_date", LocalDate.class),
@@ -31,12 +31,12 @@ public class ActivityDao {
         return result;
     }
 
-    public List<Visit> visits() throws SQLException {
+    public List<Visit> visits(int memberId) throws SQLException {
         List<Visit> result = new ArrayList<>();
         try (var ps = db.prepare("""
                 SELECT v.*,m.full_name FROM visits v JOIN members m ON m.id=v.member_id
-                ORDER BY v.entered DESC,v.id DESC
-                """); var rs = ps.executeQuery()) {
+                WHERE (?=0 OR v.member_id=?) ORDER BY v.entered DESC,v.id DESC
+                """, memberId, memberId); var rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.add(new Visit(rs.getInt("id"), rs.getInt("member_id"), rs.getString("full_name"),
                         rs.getObject("entered", LocalDateTime.class), rs.getObject("exited", LocalDateTime.class)));

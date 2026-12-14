@@ -8,8 +8,16 @@ skinparam usecaseBorderColor #2859ED
 skinparam ArrowColor #384C70
 actor "Nhân viên" as Staff
 actor "Quản trị viên" as Admin
+actor "Huấn luyện viên" as CoachUser
+actor "Hội viên" as Customer
 Admin --|> Staff
 rectangle "GymPro Student" {
+  usecase "Cấp tài khoản theo hồ sơ" as Account
+  usecase "Xem lịch và giao bài riêng" as Assign
+  usecase "Theo dõi phản hồi" as Track
+  usecase "Chia sẻ thể trạng và mục tiêu" as Profile
+  usecase "Xem giáo án và báo hoàn thành" as Complete
+  usecase "Xem gói và lịch sử cá nhân" as Personal
   usecase "Đăng nhập / đăng xuất" as Login
   usecase "Xem tổng quan và hóa đơn" as View
   usecase "Thêm, sửa, tra cứu hội viên" as Member
@@ -31,4 +39,12 @@ Staff --> Visit
 Admin --> Archive
 Admin --> Coach
 Admin --> Plan
+Admin --> Account
+CoachUser --> Login
+CoachUser --> Assign
+CoachUser --> Track
+Customer --> Login
+Customer --> Profile
+Customer --> Complete
+Customer --> Personal
 @enduml

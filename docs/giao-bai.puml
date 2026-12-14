@@ -1,0 +1,40 @@
+@startuml
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+skinparam participantBackgroundColor #EDF4FF
+skinparam participantBorderColor #2859ED
+skinparam sequenceArrowColor #384C70
+title Giáo án cá nhân và phản hồi
+actor "Hội viên" as HV
+actor "HLV" as Coach
+participant "CoachingPanel / Forms" as UI
+participant GymController as C
+participant MemberDao as M
+participant WorkoutDao as W
+HV -> UI : Nhập mục tiêu, kinh nghiệm, lưu ý
+UI -> C : updateFitness(profile)
+C -> M : lock(id từ tài khoản)
+C -> W : saveProfile(id, profile)
+Coach -> UI : Chọn học viên
+UI -> C : fitness(id)
+C -> M : Kiểm tra phân công
+C -> W : profile(id)
+W --> UI : Thông tin qua controller
+Coach -> UI : Chọn giờ, tên bài, khối lượng, hướng dẫn
+UI -> C : assign(workout)
+C -> M : lock(memberId)
+alt HLV đang phụ trách
+  C -> W : save(workout)
+else Đã đổi HLV
+  C --> UI : GymException
+end
+HV -> UI : Xem giáo án, xác nhận đã tập
+UI -> C : complete(workoutId, feedback)
+C -> M : lock(id từ tài khoản)
+C -> W : complete(id, memberId, trainerId, feedback)
+Coach -> UI : Làm mới
+UI -> C : workouts(memberId)
+C -> W : list(memberId, trainerId, false)
+W --> C : Các bài kèm phản hồi
+C --> UI : Hiển thị tiến độ
+@enduml

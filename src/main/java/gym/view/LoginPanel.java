@@ -11,7 +11,7 @@ public class LoginPanel extends JPanel {
         add(new Cover());
         JPanel right = new JPanel(new GridBagLayout());
         JPanel form = panel(null);
-        form.setPreferredSize(new Dimension(360, 430));
+        form.setPreferredSize(new Dimension(360, 485));
         JTextField user = new JTextField();
         JPasswordField pass = new JPasswordField();
         pass.putClientProperty("JPasswordField.showRevealButton", true);
@@ -34,10 +34,12 @@ public class LoginPanel extends JPanel {
             put(form, note("Điền nhanh tài khoản demo"), 356, 22);
             JButton admin = button("Quản trị viên", () -> { user.setText("admin"); pass.setText("admin12345"); });
             JButton staff = button("Nhân viên", () -> { user.setText("staff"); pass.setText("staff12345"); });
-            JPanel options = panel(new GridLayout(1, 2, 10, 0));
+            JPanel options = panel(new GridLayout(2, 2, 10, 6));
             options.add(admin);
             options.add(staff);
-            put(form, options, 386, 40);
+            options.add(button("Huấn luyện viên", () -> { user.setText("trainer"); pass.setText("trainer12345"); }));
+            options.add(button("Hội viên", () -> { user.setText("customer"); pass.setText("customer12345"); }));
+            put(form, options, 386, 86);
         } else put(form, note("MySQL   •   Tài khoản do phòng tập cấp"), 352, 30);
         right.add(form);
         add(right);

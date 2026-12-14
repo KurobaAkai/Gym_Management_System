@@ -9,7 +9,10 @@ import java.util.List;
 public class SampleData {
     public static void initialize(Database db, boolean demo) throws SQLException {
         AccountDao accounts = new AccountDao(db);
-        if (!accounts.empty()) return;
+        if (!accounts.empty()) {
+            if (demo) db.transaction(() -> coaching(db));
+            return;
+        }
         db.transaction(() -> {
             var env = System.getenv();
             String admin = demo ? "admin12345" : env.get("GYM_ADMIN_PASSWORD");
@@ -18,8 +21,54 @@ public class SampleData {
                 throw new GymException("Lần đầu chạy MySQL cần GYM_ADMIN_PASSWORD và GYM_STAFF_PASSWORD từ 8 ký tự.");
             accounts.create("admin", admin, "Minh Anh", "ADMIN");
             accounts.create("staff", staff, "Hoàng Nam", "STAFF");
-            if (demo) populate(db);
+            if (demo) {
+                populate(db);
+                coaching(db);
+            }
         });
+    }
+
+    // Nâng cấp bản demo cũ đúng một lần, chỉ liên kết hồ sơ mẫu còn nguyên.
+    private static void coaching(Database db) throws SQLException {
+        try (var ps = db.prepare("SELECT username FROM accounts WHERE username IN ('trainer','customer')");
+             var rs = ps.executeQuery()) {
+            if (rs.next()) return;
+        }
+        AccountDao accounts = new AccountDao(db);
+        WorkoutDao workouts = new WorkoutDao(db);
+        for (Trainer t : new TrainerDao(db).all(true)) {
+            if (!t.isWorking() || !t.getPhone().equals("0900000111") || !t.getName().equals("Ngô Tuấn Anh")) continue;
+            if (accounts.username(t) != null) return;
+            for (Member m : new MemberDao(db).assigned(t.getId())) {
+                if (!m.getPhone().equals("0981000024") || !m.getName().equals("Trần Thu Giang")) continue;
+                if (accounts.username(m) != null || workouts.profile(m.getId()) != null) return;
+                for (Member second : new MemberDao(db).assigned(t.getId())) {
+                    if (second.getPhone().equals("0981000020") && second.getName().equals("Cao Anh Thư")
+                            && workouts.profile(second.getId()) == null && workouts.list(second.getId(), t.getId(), true).isEmpty()) {
+                        workouts.saveProfile(second.getId(), new FitnessProfile("Cải thiện kỹ thuật", "Đã tập 6 tháng",
+                                "Mình muốn được quan sát và góp ý tư thế khi tập với dây."));
+                        workouts.save(new Workout(0, second.getId(), t.getId(), LocalDate.now().atTime(8,0),
+                                "Kéo dây kháng lực", "2 hiệp × 8 lần", "Tập cùng HLV để xem lại tư thế.", false, null));
+                    }
+                }
+                accounts.link(t, "trainer", "trainer12345");
+                accounts.link(m, "customer", "customer12345");
+                int id = m.getId();
+                workouts.saveProfile(id, new FitnessProfile("Tăng sức bền", "Mới bắt đầu",
+                        "Mình thích các buổi ngắn, ít bật nhảy và có thể tập vào buổi chiều."));
+                LocalDateTime slot = LocalDate.now().atTime(17, 30);
+                workouts.save(new Workout(0, id, t.getId(), slot.minusDays(2), "Đi bộ tại chỗ",
+                        "5 phút", "Làm quen với nhịp tập.", false, null));
+                workouts.complete(workouts.list(id, t.getId(), true).getFirst().id(), id, t.getId(), "Vừa sức, mình thích bài này.");
+                workouts.save(new Workout(0, id, t.getId(), slot, "Đạp xe tại chỗ",
+                        "8 phút", "Chọn nhịp thoải mái và ghi lại cảm nhận sau buổi tập.", false, null));
+                workouts.save(new Workout(0, id, t.getId(), slot, "Đứng lên từ ghế",
+                        "2 hiệp × 6 lần", "Buổi làm quen, ưu tiên kiểm soát động tác.", false, null));
+                workouts.save(new Workout(0, id, t.getId(), slot.plusDays(2), "Đi bộ trên máy",
+                        "10 phút", "Trao đổi với HLV về nhịp tập trước khi bắt đầu.", false, null));
+                return;
+            }
+        }
     }
 
     private static void populate(Database db) throws SQLException {

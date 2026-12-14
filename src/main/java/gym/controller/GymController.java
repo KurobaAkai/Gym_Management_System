@@ -13,6 +13,7 @@ public class GymController {
     private final TrainerDao trainers;
     private final PlanDao plans;
     private final ActivityDao activity;
+    private final WorkoutDao training;
     private Account current;
 
     public GymController(Database db) {
@@ -22,6 +23,7 @@ public class GymController {
         trainers = new TrainerDao(db);
         plans = new PlanDao(db);
         activity = new ActivityDao(db);
+        training = new WorkoutDao(db);
     }
 
     public void login(String username, String password) throws SQLException {
@@ -40,16 +42,42 @@ public class GymController {
         if (!account().isAdmin()) throw new GymException("Chỉ quản trị viên được dùng chức năng này.");
     }
 
-    public List<Member> members() throws SQLException { account(); return members.all(); }
-    public List<Plan> plans() throws SQLException { account(); return plans.all(); }
-    public List<Trainer> trainers() throws SQLException { return trainers.all(account().isAdmin()); }
-    public List<Visit> visits() throws SQLException { account(); return activity.visits(); }
-    public List<Invoice> invoices() throws SQLException { account(); return activity.invoices(); }
+    private void requireDesk() {
+        if (!account().isDesk()) throw new GymException("Chức năng dành cho nhân viên tại quầy.");
+    }
+
+    public List<Member> members() throws SQLException { requireDesk(); return members.all(); }
+    public List<Plan> plans() throws SQLException { requireDesk(); return plans.all(); }
+    public List<Trainer> trainers() throws SQLException { requireDesk(); return trainers.all(account().isAdmin()); }
+
+    public List<Visit> visits() throws SQLException {
+        return activity.visits(account().isDesk() ? 0 : myMember().getId());
+    }
+
+    public List<Invoice> invoices() throws SQLException {
+        return activity.invoices(account().isDesk() ? 0 : myMember().getId());
+    }
+
+    public String username(Person person) throws SQLException {
+        requireAdmin();
+        return accounts.username(person);
+    }
+
+    public void createAccount(Person person, String user, String password) throws SQLException {
+        requireAdmin();
+        db.transaction(() -> {
+            if (person instanceof Trainer) trainers.lock(person.getId(), true);
+            else members.lock(person.getId());
+            accounts.link(person, user.strip(), password);
+        });
+    }
 
     public void save(Member m) throws SQLException {
-        account();
+        requireDesk();
         db.transaction(() -> {
             if (m.getTrainerId() != 0) trainers.lock(m.getTrainerId(), true);
+            if (m.getId() != 0 && members.lock(m.getId()).getTrainerId() != m.getTrainerId())
+                training.closePending(m.getId());
             members.save(m);
         });
     }
@@ -75,7 +103,7 @@ public class GymController {
 
     // Tạo mới và gia hạn dùng chung một quy tắc. Hai lệnh ghi cùng thành công hoặc cùng bị hủy.
     public void register(int memberId, Plan chosen, PaymentMethod payment) throws SQLException {
-        account();
+        requireDesk();
         db.transaction(() -> {
             Member member = members.lock(memberId);
             Plan plan = plans.lock(chosen.getId());
@@ -92,7 +120,7 @@ public class GymController {
     }
 
     public void checkIn(int memberId) throws SQLException {
-        account();
+        requireDesk();
         db.transaction(() -> {
             Member member = members.lock(memberId);
             LocalDateTime now = LocalDateTime.now();
@@ -103,7 +131,80 @@ public class GymController {
     }
 
     public void checkOut(int visitId) throws SQLException {
-        account();
+        requireDesk();
         activity.leave(visitId);
+    }
+
+    public Member myMember() throws SQLException {
+        if (!account().isCustomer()) throw new GymException("Chỉ hội viên thực hiện được thao tác này.");
+        return members.lock(current.getProfileId());
+    }
+
+    public Trainer myTrainer() throws SQLException {
+        if (account().isCustomer()) {
+            int id = myMember().getTrainerId();
+            return id == 0 ? null : trainers.find(id);
+        }
+        if (!current.isTrainer()) throw new GymException("Chỉ HLV thực hiện được thao tác này.");
+        Trainer t = trainers.find(current.getProfileId());
+        if (!t.isWorking()) throw new GymException("HLV đang tạm nghỉ.");
+        return t;
+    }
+
+    public List<Member> roster() throws SQLException {
+        if (!account().isTrainer()) throw new GymException("Chỉ HLV được xem danh sách phụ trách.");
+        return members.assigned(myTrainer().getId());
+    }
+
+    // Luôn kiểm tra phân công hiện tại, kể cả khi giao diện đang mở hồ sơ cũ.
+    private Member checkMember(int id) throws SQLException {
+        if (account().isCustomer() && current.getProfileId() == id) return myMember();
+        if (current.isTrainer()) {
+            trainers.lock(current.getProfileId(), true);
+            Member m = members.lock(id);
+            if (m.getTrainerId() == current.getProfileId()) return m;
+        }
+        throw new GymException("Bạn không được truy cập hồ sơ này.");
+    }
+
+    public FitnessProfile fitness(int memberId) throws SQLException {
+        checkMember(memberId);
+        return training.profile(memberId);
+    }
+
+    public void updateFitness(FitnessProfile profile) throws SQLException {
+        db.transaction(() -> training.saveProfile(myMember().getId(), profile));
+    }
+
+    public List<Workout> workouts(int memberId) throws SQLException {
+        Member m = checkMember(memberId);
+        return training.list(memberId, m.getTrainerId(), current.isCustomer());
+    }
+
+    public void assign(Workout w) throws SQLException {
+        if (!account().isTrainer() || current.getProfileId() != w.trainerId())
+            throw new GymException("Chỉ HLV phụ trách được giao bài.");
+        db.transaction(() -> {
+            checkMember(w.memberId());
+            if (w.scheduled().toLocalDate().isBefore(LocalDate.now()))
+                throw new GymException("Chọn lịch từ hôm nay trở đi.");
+            training.save(w);
+        });
+    }
+
+    public void cancel(Workout w) throws SQLException {
+        if (!account().isTrainer()) throw new GymException("Chỉ HLV được hủy bài.");
+        db.transaction(() -> {
+            checkMember(w.memberId());
+            training.cancel(w.id(), w.memberId(), current.getProfileId());
+        });
+    }
+
+    public void complete(int workoutId, String feedback) throws SQLException {
+        if (feedback.length() > 250) throw new GymException("Phản hồi tối đa 250 ký tự.");
+        db.transaction(() -> {
+            Member m = myMember();
+            training.complete(workoutId, m.getId(), m.getTrainerId(), feedback.strip());
+        });
     }
 }

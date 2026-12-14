@@ -58,7 +58,25 @@ class BankTransfer {
   -reference : String
   +validate(price) : String
 }
+class FitnessProfile <<record>> {
+  goal : String
+  experience : String
+  preferences : String
+}
+class Workout <<record>> {
+  scheduled : LocalDateTime
+  exercise : String
+  volume : String
+  guidance : String
+  completed : boolean
+  feedback : String
+}
+Member "1" -- "0..1" FitnessProfile
+Member "1" -- "0..*" Workout
+Trainer "1" -- "0..*" Workout
 class GymController {
+  +assign(workout)
+  +complete(workoutId, feedback)
   -current : Account
   +register(memberId, chosen, payment)
   +checkIn(memberId)

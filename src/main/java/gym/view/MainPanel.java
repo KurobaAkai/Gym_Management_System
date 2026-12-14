@@ -8,6 +8,8 @@ import static gym.view.Ui.*;
 
 public class MainPanel extends JPanel {
     static final String[] MENU = {"Tổng quan", "Hội viên", "Huấn luyện viên", "Gói tập", "Vào / ra", "Hóa đơn"};
+    private final String[] sections;
+    int selectedMember;
     final GymController controller;
     private final boolean demo;
     private final Runnable logout;
@@ -17,6 +19,11 @@ public class MainPanel extends JPanel {
         super(new BorderLayout());
         this.controller = controller;
         this.demo = demo;
+        if (controller.account().isTrainer())
+            sections = new String[]{"Giáo án", "Hội viên của tôi", "Lịch hướng dẫn", "Hồ sơ HLV"};
+        else if (controller.account().isCustomer())
+            sections = new String[]{"Giáo án của tôi", "Hồ sơ của tôi", "Lịch sử vào / ra", "Hóa đơn của tôi"};
+        else sections = MENU;
         this.logout = logout;
         run(this, () -> open(0));
     }
@@ -25,7 +32,7 @@ public class MainPanel extends JPanel {
 
     void open(int index) throws Exception {
         Pages pages = new Pages(this);
-        JPanel content = switch (index) {
+        JPanel content = !controller.account().isDesk() ? new CoachingPanel(this).page(index) : switch (index) {
             case 0 -> new Dashboard(this);
             case 1 -> pages.members();
             case 2 -> pages.trainers();
@@ -37,10 +44,11 @@ public class MainPanel extends JPanel {
         JPanel body = panel(new BorderLayout(0, 20));
         body.setBorder(pad(22, 24));
         JPanel top = panel(new BorderLayout());
-        top.add(label(MENU[index], 26, INK, true));
-        top.add(row(note("Hôm nay, " + date(LocalDate.now()) + "    "),
-                button("Làm mới", this::refresh),
-                primary("+   Đăng ký gói", () -> new Forms(this).register(null))), BorderLayout.EAST);
+        top.add(label(sections[index], 26, INK, true));
+        JPanel tools = row(note("Hôm nay, " + date(LocalDate.now()) + "    "), button("Làm mới", this::refresh));
+        if (controller.account().isDesk()) tools.add(primary("+   Đăng ký gói", () -> new Forms(this).register(null)));
+        if (controller.account().isCustomer()) tools.add(primary("Cập nhật thể trạng", () -> new Forms(this).fitness()));
+        top.add(tools, BorderLayout.EAST);
         body.add(top, BorderLayout.NORTH);
         body.add(content);
         removeAll();
@@ -62,10 +70,10 @@ public class MainPanel extends JPanel {
         bar.add(logo, BorderLayout.NORTH);
         JPanel menu = panel(new GridLayout(0, 1, 0, 6));
         Color muted = new Color(0xA6B8D9);
-        menu.add(label("    QUẢN LÝ", 12, muted, true));
-        for (int i = 0; i < MENU.length; i++) {
+        menu.add(label(controller.account().isDesk() ? "    QUẢN LÝ" : "    TẬP LUYỆN", 12, muted, true));
+        for (int i = 0; i < sections.length; i++) {
             int index = i;
-            menu.add(nav(i, MENU[i], () -> open(index)));
+            menu.add(nav(i, sections[i], () -> open(index)));
         }
         JPanel holder = panel(new BorderLayout());
         holder.add(menu, BorderLayout.NORTH);
@@ -89,7 +97,9 @@ public class MainPanel extends JPanel {
         b.setFont(font(14, index == current));
         b.putClientProperty("FlatLaf.style", "borderWidth:0; focusWidth:0; hoverBackground:#304D8F; arc:16");
         b.setHorizontalAlignment(SwingConstants.LEFT);
-        b.setIcon(new Symbol(index, b.getForeground()));
+        int icon = index;
+        if (index < 4 && !controller.account().isDesk()) icon = new int[]{2, 1, 4, 5}[index];
+        b.setIcon(new Symbol(icon, b.getForeground()));
         b.setIconTextGap(12);
         b.setPreferredSize(new Dimension(184, 42));
         return b;

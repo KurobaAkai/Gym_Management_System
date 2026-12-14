@@ -23,6 +23,15 @@ public class MemberDao {
         return result;
     }
 
+    public List<Member> assigned(int trainerId) throws SQLException {
+        List<Member> result = new ArrayList<>();
+        try (var ps = db.prepare("SELECT * FROM members WHERE archived=FALSE AND trainer_id=? ORDER BY id DESC", trainerId);
+             var rs = ps.executeQuery()) {
+            while (rs.next()) result.add(read(rs));
+        }
+        return result;
+    }
+
     public Member lock(int id) throws SQLException {
         try (var ps = db.prepare("SELECT * FROM members WHERE id=? AND archived=FALSE FOR UPDATE", id);
              var rs = ps.executeQuery()) {

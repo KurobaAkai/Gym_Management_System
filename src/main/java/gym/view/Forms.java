@@ -59,6 +59,75 @@ class Forms {
         main.refresh();
     }
 
+    void account(Person person) throws Exception {
+        String existing = c.username(person);
+        if (existing != null) {
+            JOptionPane.showMessageDialog(main, "Tên đăng nhập của " + person + " là " + existing);
+            return;
+        }
+        JTextField user = text("Tên đăng nhập", "");
+        JPasswordField password = new JPasswordField();
+        password.putClientProperty("JPasswordField.showRevealButton", true);
+        field("Mật khẩu", password);
+        form.add(note("Dùng mật khẩu riêng có ít nhất 8 ký tự."));
+        show("Cấp tài khoản cho " + person, "Tạo tài khoản", () ->
+                c.createAccount(person, user.getText(), new String(password.getPassword())));
+    }
+
+    void fitness() throws Exception {
+        FitnessProfile profile = c.fitness(c.myMember().getId());
+        JTextField goal = text("Mục tiêu", profile == null ? "" : profile.goal());
+        JTextField level = text("Kinh nghiệm", profile == null ? "" : profile.experience());
+        JTextField notes = text("Lưu ý thể trạng", profile == null ? "" : profile.preferences());
+        notes.putClientProperty("JTextField.placeholderText", "Sở thích, giới hạn vận động…");
+        form.add(note("HLV đang phụ trách bạn có thể xem thông tin này."));
+        show("Hồ sơ tập luyện", "Lưu thay đổi", () ->
+                c.updateFitness(new FitnessProfile(goal.getText(), level.getText(), notes.getText())));
+    }
+
+    void exercise(Member m, Workout old) throws Exception {
+        var profile = c.fitness(m.getId());
+        if (profile != null) {
+            JLabel summary = note(profile.goal() + "    •    " + profile.experience());
+            summary.setPreferredSize(new Dimension(410, 38));
+            summary.setToolTipText(summary.getText());
+            form.add(summary);
+            if (!profile.preferences().isBlank()) {
+                JTextArea notes = CoachingPanel.details(profile.preferences());
+                notes.setSize(405, Short.MAX_VALUE);
+                JScrollPane scroll = new JScrollPane(notes);
+                scroll.setPreferredSize(new Dimension(415,48));
+                form.add(scroll);
+            }
+        }
+        var date = old == null ? java.time.LocalDateTime.now().withSecond(0).withNano(0) : old.scheduled();
+        JSpinner when = new JSpinner(new SpinnerDateModel());
+        var editor = new JSpinner.DateEditor(when, "dd/MM/yyyy HH:mm");
+        editor.getFormat().setLenient(false);
+        when.setEditor(editor);
+        when.setValue(java.sql.Timestamp.valueOf(date));
+        field("Ngày và giờ", when);
+        JTextField title = text("Bài tập", old == null ? "" : old.exercise());
+        JTextField volume = text("Khối lượng", old == null ? "" : old.volume());
+        volume.putClientProperty("JTextField.placeholderText", "Số hiệp × số lần hoặc thời lượng");
+        JTextField note = text("HLV hướng dẫn", old == null ? "" : old.guidance());
+        show((old == null ? "Giao bài cho " : "Chỉnh bài của ") + m.getName(), "Lưu bài tập", () -> {
+            try { when.commitEdit(); }
+            catch (java.text.ParseException ex) { throw new GymException("Kiểm tra lại ngày và giờ tập."); }
+            var scheduled = ((java.util.Date)when.getValue()).toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDateTime();
+            c.assign(new Workout(old == null ? 0 : old.id(), m.getId(), c.account().getProfileId(), scheduled,
+                    title.getText(), volume.getText(), note.getText(), false, null));
+        });
+    }
+
+    void complete(Workout w) throws Exception {
+        if (w.scheduled().toLocalDate().isAfter(LocalDate.now()))
+            throw new GymException("Bạn có thể xác nhận từ ngày được giao tập.");
+        JTextField feedback = text("Cảm nhận", "");
+        feedback.putClientProperty("JTextField.placeholderText", "Gửi lời nhắn cho HLV (tùy chọn)");
+        show(w.exercise(), "Xác nhận hoàn thành", () -> c.complete(w.id(), feedback.getText()));
+    }
+
     void member(Member m) throws Exception {
         boolean add = m == null;
         JTextField name = text("Họ và tên", add ? "" : m.getName());
@@ -74,6 +143,7 @@ class Forms {
         field("Huấn luyện viên", coach);
         if (!add && m.getTrainerId() != 0 && coach.getSelectedIndex() == 0)
             form.add(note("HLV cũ tạm nghỉ. Hãy chọn lại HLV hoặc bỏ phân công."));
+        if (!add && m.getTrainerId() != 0) form.add(note("Đổi hoặc bỏ HLV sẽ hủy các bài chưa hoàn thành của HLV cũ."));
         show(add ? "Thêm hội viên" : "Sửa " + m.getCode(), "Lưu", () -> {
             int trainerId = coach.getSelectedItem() instanceof Trainer t ? t.getId() : 0;
             if (add) c.save(new Member(name.getText(), phone.getText(), trainerId));
