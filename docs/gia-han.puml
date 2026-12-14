@@ -1,0 +1,39 @@
+@startuml
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+skinparam participantBackgroundColor #EDF4FF
+skinparam participantBorderColor #2859ED
+skinparam sequenceArrowColor #384C70
+title Giao dịch đăng ký hoặc gia hạn
+actor "Nhân viên" as Staff
+participant Forms
+participant GymController as C
+participant Database as DB
+participant MemberDao as M
+participant PlanDao as P
+participant PaymentMethod as Pay
+participant ActivityDao as A
+Staff -> Forms : Chọn hội viên, gói và xác nhận đã thu
+Forms -> C : register(memberId, chosen, payment)
+C -> DB : transaction(action)
+DB -> DB : setAutoCommit(false)
+DB -> C : Thực hiện action
+C -> M : lock(memberId)
+M --> C : member
+C -> P : lock(chosen.id)
+P --> C : plan
+C -> C : Kiểm tra gói và gọi member.nextStart(today)
+C -> Pay : validate(plan.price)
+Pay --> C : null hoặc mã chuyển khoản
+C -> M : setExpiry(memberId, plan.endDate(start))
+C -> A : addInvoice(...)
+alt Tất cả các bước thành công
+  DB -> DB : commit()
+  C --> Forms : Hoàn tất
+  Forms --> Staff : Thông báo thành công
+else Có lỗi trong bất kỳ bước nào
+  DB -> DB : rollback()
+  C --> Forms : Exception
+  Forms --> Staff : Báo lỗi
+end
+@enduml

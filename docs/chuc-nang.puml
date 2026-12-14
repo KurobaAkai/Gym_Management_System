@@ -1,0 +1,34 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+skinparam usecaseBackgroundColor #EDF4FF
+skinparam usecaseBorderColor #2859ED
+skinparam ArrowColor #384C70
+actor "Nhân viên" as Staff
+actor "Quản trị viên" as Admin
+Admin --|> Staff
+rectangle "GymPro Student" {
+  usecase "Đăng nhập / đăng xuất" as Login
+  usecase "Xem tổng quan và hóa đơn" as View
+  usecase "Thêm, sửa, tra cứu hội viên" as Member
+  usecase "Xem HLV và gói tập" as Read
+  usecase "Đăng ký / gia hạn" as Buy
+  usecase "Xác nhận tiền và lập hóa đơn" as Bill
+  usecase "Ghi nhận vào / ra" as Visit
+  usecase "Lưu trữ hội viên" as Archive
+  usecase "Quản lý HLV và lương" as Coach
+  usecase "Quản lý gói tập" as Plan
+}
+Staff --> Login
+Staff --> View
+Staff --> Member
+Staff --> Read
+Staff --> Buy
+Buy ..> Bill : <<include>>
+Staff --> Visit
+Admin --> Archive
+Admin --> Coach
+Admin --> Plan
+@enduml

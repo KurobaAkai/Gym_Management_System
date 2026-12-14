@@ -1,0 +1,104 @@
+package gym;
+
+import gym.dao.*;
+import gym.model.*;
+import gym.controller.GymController;
+import org.junit.jupiter.api.*;
+import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class GymTest {
+    @Test void dateRules() {
+        LocalDate day = LocalDate.of(2026, 12, 14);
+        Member m = new Member(1, "An", "0900000000", 0, day);
+        assertTrue(m.isActive(day));
+        assertEquals("Sắp hết hạn", m.status(day));
+        assertEquals(day.plusDays(1), m.nextStart(day));
+        assertFalse(m.isActive(day.plusDays(1)));
+        assertEquals(day.plusDays(2), m.nextStart(day.plusDays(2)));
+        assertEquals(day.plusMonths(1).minusDays(1), new Plan(1, "A", 1, 10).endDate(day));
+    }
+
+    @Test void validation() {
+        assertThrows(GymException.class, () -> new Member("An", "9234", 0));
+        assertThrows(GymException.class, () -> new Plan(0, "A", 0, 100));
+        assertThrows(GymException.class, () -> new BankTransfer("").validate(1));
+        assertEquals(50000, new CashPayment(400000).change(350000));
+    }
+
+    @Test void workflow() throws Exception {
+        try (Database db = new Database("jdbc:h2:mem:workflow;MODE=MySQL", "sa", "")) {
+            checkWorkflow(db);
+        }
+    }
+
+    // Dùng riêng với một database MySQL trống, tách biệt dữ liệu thật.
+    public static void main(String[] args) throws Exception {
+        if (!"YES".equals(System.getenv("EMPTY_TEST_DB"))) throw new IllegalStateException();
+        try (Database db = Database.open(true)) {
+            if (!new AccountDao(db).empty()) throw new IllegalStateException("Cần database trống");
+            checkWorkflow(db);
+            System.out.println("MYSQL WORKFLOW OK");
+        }
+    }
+
+    static void checkWorkflow(Database db) throws Exception {
+        AccountDao accounts = new AccountDao(db);
+        accounts.create("admin", "pass12345", "Quản lý", "ADMIN");
+        accounts.create("staff", "staff12345", "Nhân viên", "STAFF");
+        GymController c = new GymController(db);
+        assertThrows(GymException.class, c::members);
+        assertThrows(GymException.class, () -> c.login("admin", "wrong"));
+        c.login("admin", "pass12345");
+        c.save(new Trainer(0, "Lan", "0911234567", "Yoga", "Sáng", 8000000, true));
+        Trainer t = c.trainers().getFirst();
+        c.save(new Member("Bình", "0981234567", t.getId()));
+        Member m = c.members().getFirst();
+        int id = m.getId();
+        assertThrows(GymException.class, () -> c.save(new Member("B", m.getPhone(), 0)));
+        assertThrows(GymException.class, () -> c.remove(t));
+        assertThrows(GymException.class, () -> c.checkIn(id));
+        c.save(new Plan(0, "Cơ bản", 1, 350000));
+        Plan p = c.plans().getFirst();
+        assertThrows(GymException.class, () -> c.register(id, p, new CashPayment(1)));
+        assertTrue(c.invoices().isEmpty());
+        c.register(id, p, new BankTransfer("GD123"));
+        LocalDate expiry = c.members().getFirst().getExpiry();
+        assertEquals(p.endDate(LocalDate.now()), expiry);
+        assertThrows(GymException.class, () -> c.register(id, p, new BankTransfer("gd123")));
+        assertEquals(expiry, c.members().getFirst().getExpiry(), "Rollback nếu lỗi ghi hóa đơn");
+        assertEquals(1, c.invoices().size());
+        c.register(id, p, new CashPayment(400000));
+        assertEquals(expiry.plusDays(1), c.invoices().getFirst().start());
+        c.checkIn(id);
+        assertThrows(GymException.class, () -> c.checkIn(id));
+        assertThrows(GymException.class, () -> c.remove(m));
+        int visit = c.visits().getFirst().id();
+        c.checkOut(visit);
+        assertThrows(GymException.class, () -> c.checkOut(visit));
+        assertFalse(c.visits().getFirst().isOpen());
+        c.save(new Plan(p.getId(), "Mới", 3, 800000));
+        assertThrows(GymException.class, () -> c.register(id, p, new CashPayment(900000)));
+        c.save(new Member(id, "Bình An", m.getPhone(), 0, null));
+        assertNotNull(c.members().getFirst().getExpiry());
+        c.logout();
+        assertThrows(GymException.class, c::invoices);
+        c.login("staff", "staff12345");
+        assertThrows(GymException.class, () -> c.remove(m));
+        assertThrows(GymException.class, () -> c.save(p));
+        assertThrows(GymException.class, () -> c.save(t));
+        assertEquals(0, c.trainers().getFirst().getSalary());
+        c.login("admin", "pass12345");
+        c.remove(t);
+        c.remove(m);
+        c.remove(p);
+        assertTrue(c.members().isEmpty());
+        assertTrue(c.trainers().isEmpty());
+        assertTrue(c.plans().isEmpty());
+        Invoice bill = c.invoices().getFirst();
+        assertEquals("Bình", bill.memberName());
+        assertEquals("Cơ bản", bill.planName());
+        assertEquals(350000, bill.amount());
+    }
+}

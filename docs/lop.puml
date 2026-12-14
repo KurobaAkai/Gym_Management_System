@@ -1,0 +1,78 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #EDF4FF
+skinparam classBorderColor #2859ED
+skinparam ArrowColor #384C70
+hide empty members
+title GymPro   /   Các lớp nghiệp vụ chính
+abstract class Person {
+  -id : int
+  -name : String
+  -phone : String
+  {abstract} +getCode() : String
+  +toString() : String
+}
+class Member {
+  -expiry : LocalDate
+  -trainerId : int
+  +getCode() : String
+  +isActive(today) : boolean
+  +nextStart(today) : LocalDate
+}
+class Trainer {
+  -specialty : String
+  -schedule : String
+  -salary : long
+  -working : boolean
+  +getCode() : String
+}
+class Plan {
+  -months : int
+  -price : long
+  +endDate(start) : LocalDate
+}
+class Invoice <<record>> {
+  amount : long
+  start : LocalDate
+  end : LocalDate
+  paidAt : LocalDateTime
+}
+class Visit <<record>> {
+  entered : LocalDateTime
+  left : LocalDateTime
+  +isOpen() : boolean
+}
+interface PaymentMethod {
+  +getName() : String
+  +validate(price) : String
+}
+class CashPayment {
+  -received : long
+  +validate(price) : String
+  +change(price) : long
+}
+class BankTransfer {
+  -reference : String
+  +validate(price) : String
+}
+class GymController {
+  -current : Account
+  +register(memberId, chosen, payment)
+  +checkIn(memberId)
+  +checkOut(visitId)
+}
+Person <|-- Member
+Person <|-- Trainer
+Trainer "0..1" -- "0..*" Member : hướng dẫn
+Member "1" -- "0..*" Visit
+Member "1" -- "0..*" Invoice
+Plan "1" -- "0..*" Invoice
+PaymentMethod <|.. CashPayment
+PaymentMethod <|.. BankTransfer
+GymController ..> PaymentMethod : xác nhận thu
+GymController ..> Member
+GymController ..> Plan
+@enduml
