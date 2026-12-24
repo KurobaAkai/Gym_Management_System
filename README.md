@@ -1,5 +1,7 @@
 # GymPro Student Edition
 
+**[Ôn Java OOP theo từng thư mục](README-ON-TAP.md)** · Thứ tự đọc mã nguồn, ví dụ đa hình, cách lần theo luồng giao bài và gia hạn, bài tập tự kiểm tra.
+
 Ứng dụng quản lý phòng tập và giáo án cá nhân cho đồ án Java OOP. Chạy trên máy tính bằng Java 21, Swing, FlatLaf và JDBC. Thư mục dự án hoạt động độc lập với bản web.
 
 ## Chạy demo trên Windows
