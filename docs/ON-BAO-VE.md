@@ -1,6 +1,32 @@
 # Ôn bảo vệ GymPro trong 7 ngày
 
-Nếu chỉ có một buổi, hãy tự chạy kịch bản dưới đây rồi mở `GymController.register()` và giải thích từng dòng. Sau đó đóng mã nguồn, vẽ lại sơ đồ lớp chính từ trí nhớ. Chỗ nào chưa giải thích được thì quay lại kiểm tra bằng debugger.
+Nếu chỉ có một buổi, hãy thử tạo tài khoản, đăng nhập và mở danh sách hội viên bằng tài khoản quản trị. Sau đó lần theo cách ứng dụng ghi dữ liệu khi đăng ký gói tập và khi giao bài.
+
+## Ba thao tác dễ nhầm
+
+| Thao tác | Ai thực hiện | Phương thức trong GymController | Kết quả |
+|---|---|---|---|
+| Đăng ký tài khoản | Khách mới ở màn hình đăng nhập | `registerCustomer()` | Tạo hồ sơ và tài khoản hội viên, chưa có gói tập hoặc HLV |
+| Cấp tài khoản | Quản trị viên chọn hồ sơ đã có | `createAccount()` | Liên kết tài khoản với hội viên hoặc HLV đã chọn |
+| Đăng ký hoặc gia hạn gói tập | Nhân viên hoặc quản trị viên | `register()` | Cập nhật hạn tập và lập hóa đơn |
+
+### Thử rollback khi trùng tên đăng nhập
+
+1. Mở [màn hình đăng nhập](dang-nhap.png) của bản demo, chọn **Chưa có tài khoản? Đăng ký ngay**. Dùng thông tin giả và số điện thoại mới.
+2. Trong [form đăng ký](dang-ky.png), nhập tên đăng nhập `admin`, đặt mật khẩu thử từ 8 ký tự và nhập lại cho khớp. Bấm **Tạo tài khoản**. Ứng dụng báo tên đăng nhập đã được sử dụng.
+3. Chỉ đổi tên đăng nhập sang tên chưa dùng, giữ nguyên số điện thoại rồi thử lại. Sau khi thành công, nhập mật khẩu để đăng nhập và mở **Hồ sơ của tôi**. Kiểm tra trạng thái **Chưa đăng ký** và chưa phân công HLV.
+4. Đăng xuất và thử tạo tài khoản khác với số điện thoại vừa dùng. Ứng dụng yêu cầu liên hệ quản trị viên, kể cả khi hồ sơ đã lưu trữ.
+
+**Vì sao lần thứ hai dùng lại được số điện thoại?** Trong cùng một giao dịch, `MemberDao.insert()` thêm hồ sơ và lấy ID bằng `getGeneratedKeys()`. Sau đó `AccountDao.link()` kiểm tra tên đăng nhập, tạo tài khoản và liên kết ID. Nếu tên đã có, ngoại lệ khiến `Database.transaction()` gọi `rollback()`. Hồ sơ vừa thêm ở lần thử đầu cũng bị hủy.
+
+[Trình tự đăng ký tài khoản](dang-ky-tai-khoan.png) · [Quan hệ giữa các bảng](du-lieu.svg) · [Kiểm thử nghiệp vụ](../src/test/java/gym/GymTest.java)
+
+### Khi bấm Hội viên, bảng lấy dữ liệu từ đâu?
+
+1. `MainPanel.open(1)` gọi `Pages.members()` khi nhân viên hoặc quản trị viên chọn **Hội viên**.
+2. `GymController.members()` dùng `requireDesk()` để kiểm tra quyền, rồi gọi `MemberDao.all()`. DAO chạy `SELECT` và chuyển từng dòng chưa lưu trữ thành đối tượng `Member`.
+3. `Pages.members()` dùng mã HLV để tra tên trong `Map`. `DataTable<Member>` gọi `toRow.apply(m)` để biến mỗi hội viên thành một dòng của bảng.
+4. **Thêm hội viên** truyền `null` để mở form trống. **Sửa** truyền `grid.selected()` để điền sẵn dữ liệu. Sau khi sắp xếp, `convertRowIndexToModel()` giúp lấy đúng người trong danh sách gốc.
 
 ## Demo điểm khác biệt trong 90 giây
 
@@ -108,7 +134,7 @@ Mỗi ngày dành khoảng 60–90 phút. Ưu tiên tự viết lại được m
 
 **14. Nếu cô yêu cầu sửa tại chỗ thì làm thế nào?** Ví dụ đổi thời gian cảnh báo từ 7 thành 5 ngày. Tìm Member.status, đổi plusDays(7) thành plusDays(5), kiểm thử còn 4 ngày và 5 ngày, chạy lại app rồi so sánh. Không cần sửa SQL.
 
-**15. Hạn chế lớn nhất của bản này là gì?** Đây là ứng dụng quản lý tại quầy và giáo án cá nhân. Nó tải cả danh sách và xử lý JDBC trên luồng giao diện nên kết nối chậm có thể làm màn hình khựng. Thanh toán do nhân viên xác nhận. Hệ thống chưa có đăng ký online hoặc tích hợp ngân hàng.
+**15. Hạn chế lớn nhất của bản này là gì?** Ứng dụng tải cả danh sách và xử lý JDBC trên luồng giao diện nên kết nối chậm có thể làm màn hình khựng. Khách mới có thể tạo tài khoản trên ứng dụng Swing. Số điện thoại chưa được xác minh bằng OTP. Nhân viên vẫn đăng ký gói và xác nhận thanh toán tại quầy.
 
 ## Bài tập 10 phút trước khi thi
 
