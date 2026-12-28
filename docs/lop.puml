@@ -74,10 +74,20 @@ class Workout <<record>> {
 Member "1" -- "0..1" FitnessProfile
 Member "1" -- "0..*" Workout
 Trainer "1" -- "0..*" Workout
+class Account {
+  -name : String
+  -role : String
+  -profileId : int
+  +isAdmin() : boolean
+  +isDesk() : boolean
+  +isTrainer() : boolean
+  +isCustomer() : boolean
+}
 class GymController {
+  +registerCustomer(name, phone, user, password, confirm)
+  +createAccount(person, user, password)
   +assign(workout)
   +complete(workoutId, feedback)
-  -current : Account
   +register(memberId, chosen, payment)
   +checkIn(memberId)
   +checkOut(visitId)
@@ -90,6 +100,7 @@ Member "1" -- "0..*" Invoice
 Plan "1" -- "0..*" Invoice
 PaymentMethod <|.. CashPayment
 PaymentMethod <|.. BankTransfer
+GymController --> "0..1" Account : current
 GymController ..> PaymentMethod : xác nhận thu
 GymController ..> Member
 GymController ..> Plan
