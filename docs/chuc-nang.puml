@@ -10,8 +10,10 @@ actor "Nhân viên" as Staff
 actor "Quản trị viên" as Admin
 actor "Huấn luyện viên" as CoachUser
 actor "Hội viên" as Customer
+actor "Khách mới" as Guest
 Admin --|> Staff
-rectangle "GymPro Student" {
+rectangle "GymPro" {
+  usecase "Tự đăng ký tài khoản hội viên" as Signup
   usecase "Cấp tài khoản theo hồ sơ" as Account
   usecase "Xem lịch và giao bài riêng" as Assign
   usecase "Theo dõi phản hồi" as Track
@@ -22,13 +24,14 @@ rectangle "GymPro Student" {
   usecase "Xem tổng quan và hóa đơn" as View
   usecase "Thêm, sửa, tra cứu hội viên" as Member
   usecase "Xem HLV và gói tập" as Read
-  usecase "Đăng ký / gia hạn" as Buy
+  usecase "Đăng ký / gia hạn gói tập" as Buy
   usecase "Xác nhận tiền và lập hóa đơn" as Bill
   usecase "Ghi nhận vào / ra" as Visit
   usecase "Lưu trữ hội viên" as Archive
   usecase "Quản lý HLV và lương" as Coach
   usecase "Quản lý gói tập" as Plan
 }
+Guest --> Signup
 Staff --> Login
 Staff --> View
 Staff --> Member
