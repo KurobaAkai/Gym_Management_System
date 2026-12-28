@@ -33,6 +33,10 @@ public class Database implements AutoCloseable {
         return ps;
     }
 
+    PreparedStatement prepareInsert(String sql) throws SQLException {
+        return connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+    }
+
     void update(String sql, Object... values) throws SQLException {
         try (PreparedStatement ps = prepare(sql, values)) {
             if (ps.executeUpdate() == 0) throw new GymException("Dữ liệu đã thay đổi. Hãy mở lại trang.");

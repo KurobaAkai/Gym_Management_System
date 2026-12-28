@@ -40,15 +40,27 @@ public class MemberDao {
         }
     }
 
-    public void save(Member m) throws SQLException {
-        Integer trainer = m.getTrainerId() == 0 ? null : m.getTrainerId();
-        if (m.getId() == 0) {
-            db.update("INSERT INTO members(full_name,phone,trainer_id) VALUES(?,?,?)",
-                    m.getName(), m.getPhone(), trainer);
-        } else {
-            db.update("UPDATE members SET full_name=?,phone=?,trainer_id=? WHERE id=? AND archived=FALSE",
-                    m.getName(), m.getPhone(), trainer, m.getId());
+    public Member insert(Member m) throws SQLException {
+        try (var ps = db.prepareInsert("INSERT INTO members(full_name,phone,trainer_id) VALUES(?,?,?)")) {
+            ps.setString(1, m.getName());
+            ps.setString(2, m.getPhone());
+            ps.setObject(3, m.getTrainerId() == 0 ? null : m.getTrainerId());
+            ps.executeUpdate();
+            // Dùng đúng ID vừa được database cấp để liên kết tài khoản.
+            try (var keys = ps.getGeneratedKeys()) {
+                if (!keys.next()) throw new SQLException("Không lấy được mã hội viên.");
+                return new Member(keys.getInt(1), m.getName(), m.getPhone(), m.getTrainerId(), null);
+            }
+        } catch (SQLIntegrityConstraintViolationException e) {
+            if (m.getTrainerId() != 0) throw new GymException("Kiểm tra lại số điện thoại và huấn luyện viên.");
+            throw new GymException("Số điện thoại đã có hồ sơ. Vui lòng liên hệ quản trị viên để được cấp tài khoản.");
         }
+    }
+
+    public void save(Member m) throws SQLException {
+        if (m.getId() == 0) insert(m);
+        else db.update("UPDATE members SET full_name=?,phone=?,trainer_id=? WHERE id=? AND archived=FALSE",
+                m.getName(), m.getPhone(), m.getTrainerId() == 0 ? null : m.getTrainerId(), m.getId());
     }
 
     public void setExpiry(int id, LocalDate date) throws SQLException {
