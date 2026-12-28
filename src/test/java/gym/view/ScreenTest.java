@@ -12,6 +12,48 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ScreenTest {
+    @Test void registrationScreen() throws Exception {
+        try (Database db = new Database("jdbc:h2:mem:signupScreen;MODE=MySQL", "sa", "")) {
+            GymController c = new GymController(db);
+            SwingUtilities.invokeAndWait(() -> {
+                Ui.theme(false);
+                try {
+                    LoginPanel login = new LoginPanel(c, false, () -> {});
+                    String signUp = "Chưa có tài khoản? Đăng ký ngay";
+                    find(login, signUp).doClick();
+                    paint(login, "register-small", 950, 570);
+                    find(login, "Quay lại đăng nhập").doClick();
+                    assertTrue(new MemberDao(db).all().isEmpty());
+                    find(login, signUp).doClick();
+                    paint(login, "register", 1160, 730);
+                    Container page = find(login, "Tạo tài khoản").getParent();
+                    var fields = java.util.Arrays.stream(page.getComponents())
+                            .filter(JTextField.class::isInstance).map(JTextField.class::cast).toList();
+                    assertEquals(5, fields.size());
+                    fields.get(0).setText("Hà An");
+                    fields.get(1).setText("0912345678");
+                    fields.get(2).setText("haan");
+                    fields.get(3).setText("signup123");
+                    fields.get(4).setText("signup123");
+                    find(login, "Tạo tài khoản").doClick();
+                    JButton loginButton = find(login, "Đăng nhập");
+                    for (Component item : loginButton.getParent().getComponents()) {
+                        if (item instanceof JPasswordField password) {
+                            assertEquals(0, password.getPassword().length);
+                            password.setText("signup123");
+                        } else if (item instanceof JTextField user) assertEquals("haan", user.getText());
+                    }
+                    loginButton.doClick();
+                    assertTrue(c.account().isCustomer());
+                    MainPanel home = new MainPanel(c, false, c::logout);
+                    for (int i = 0; i < 4; i++) home.open(i);
+                } catch (Exception e) {
+                    throw new AssertionError(e);
+                }
+            });
+        }
+    }
+
     @Test void screens() throws Exception {
         try (Database db = new Database("jdbc:h2:mem:screens;MODE=MySQL", "sa", "")) {
             SampleData.initialize(db, true);
