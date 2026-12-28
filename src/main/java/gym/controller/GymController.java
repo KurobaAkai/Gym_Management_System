@@ -33,6 +33,17 @@ public class GymController {
 
     public void logout() { current = null; }
 
+    public void registerCustomer(String name, String phone, String user, String password, String confirm)
+            throws SQLException {
+        if (current != null) throw new GymException("Hãy đăng xuất trước khi đăng ký.");
+        if (!password.equals(confirm)) throw new GymException("Mật khẩu xác nhận không khớp.");
+        Member customer = new Member(name, phone, 0);
+        db.transaction(() -> {
+            Member saved = members.insert(customer);
+            accounts.link(saved, user.strip(), password);
+        });
+    }
+
     public Account account() {
         if (current == null) throw new GymException("Hãy đăng nhập trước.");
         return current;
