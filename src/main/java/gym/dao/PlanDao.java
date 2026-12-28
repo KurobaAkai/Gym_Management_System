@@ -7,7 +7,8 @@ import java.util.*;
 public class PlanDao {
     private final Database db;
     public PlanDao(Database db) { this.db = db; }
-
+    
+    //ResultSet là interface trong JDBC dùng để truy cập kết quả trả về của câu truy vấn SQL.
     private Plan read(ResultSet rs) throws SQLException {
         return new Plan(rs.getInt("id"), rs.getString("plan_name"), rs.getInt("months_count"), rs.getLong("price"));
     }
@@ -19,7 +20,7 @@ public class PlanDao {
         }
         return result;
     }
-
+    
     public Plan lock(int id) throws SQLException {
         try (var ps = db.prepare("SELECT * FROM plans WHERE id=? AND archived=FALSE FOR UPDATE", id);
              var rs = ps.executeQuery()) {
@@ -27,7 +28,7 @@ public class PlanDao {
             return read(rs);
         }
     }
-
+    
     public void save(Plan p) throws SQLException {
         if (p.getId() == 0) {
             db.update("INSERT INTO plans(plan_name,months_count,price) VALUES(?,?,?)", p.getName(), p.getMonths(), p.getPrice());
