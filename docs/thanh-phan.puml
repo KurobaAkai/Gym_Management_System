@@ -1,0 +1,38 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam ArrowColor #274C72
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #EFF6FF
+skinparam classBorderColor #24599B
+skinparam activityBackgroundColor #EDF5FF
+skinparam activityBorderColor #24599B
+skinparam activityDiamondBackgroundColor #C3ECE5
+skinparam participantBackgroundColor #EDF5FF
+skinparam participantBorderColor #24599B
+skinparam sequenceArrowColor #274C72
+skinparam dpi 155
+[Giao diện Swing] as V
+[Điều phối GymController] as C
+[Mô hình nghiệp vụ] as M
+[Truy cập dữ liệu DAO] as D
+[Tiện ích Passwords] as P
+[Kết nối Database] as DB
+artifact "schema.sql" as S
+interface "JDBC" as J
+database "H2" as H
+database "MySQL" as Y
+V --> C : Sự kiện
+V ..> M : Tạo và hiển thị
+C ..> M : Quy tắc
+C --> D : Đọc và ghi
+D ..> M : Ánh xạ
+D ..> P : Xác thực
+D --> DB
+DB ..> S : Khởi tạo
+DB --> J
+J --> H : Mặc định
+J --> Y : Tùy chọn
+@enduml

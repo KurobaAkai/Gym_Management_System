@@ -1,0 +1,34 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam ArrowColor #274C72
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #EFF6FF
+skinparam classBorderColor #24599B
+skinparam activityBackgroundColor #EDF5FF
+skinparam activityBorderColor #24599B
+skinparam activityDiamondBackgroundColor #C3ECE5
+skinparam participantBackgroundColor #EDF5FF
+skinparam participantBorderColor #24599B
+skinparam sequenceArrowColor #274C72
+skinparam dpi 155
+node "Máy người dùng" {
+ node "Môi trường Java 21" {
+  artifact "GymProStudent.jar" as App
+  artifact "Swing và FlatLaf" as UI
+  artifact "Driver H2" as H
+  artifact "MySQL Connector/J" as Y
+ }
+ artifact "data/student.mv.db" as File
+}
+node "Máy chủ MySQL" {
+ database "gym_student" as SQL
+}
+App ..> UI
+App --> H : Demo
+App --> Y : --mysql
+H --> File : Đọc và ghi
+Y --> SQL : JDBC qua TCP
+@enduml
