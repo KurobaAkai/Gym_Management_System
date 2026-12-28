@@ -10,13 +10,11 @@ import static gym.view.Ui.*;
 class Pages {
     private final MainPanel main;
     private final GymController c;
-    private final Forms forms;
     private final boolean admin;
 
     Pages(MainPanel main) {
         this.main = main;
         c = main.controller;
-        forms = new Forms(main);
         admin = c.account().isAdmin();
     }
 
@@ -40,11 +38,11 @@ class Pages {
                 "Tất cả trạng thái", "Đang tập", "Sắp hết hạn", "Hết hạn", "Chưa đăng ký");
         grid.widths(84, 165, 120, 155, 110, 128);
         grid.chronological(4);
-        grid.action(primary("+   Thêm hội viên", () -> forms.member(null)));
-        grid.action(button("Sửa", () -> forms.member(grid.selected())));
-        grid.action(button("Đăng ký / Gia hạn", () -> forms.register(grid.selected())));
-        grid.action(button("Vào phòng", () -> forms.enter(grid.selected())));
-        if (admin) grid.action(button("Tài khoản", () -> forms.account(grid.selected())));
+        grid.action(primary("+   Thêm hội viên", () -> new Forms(main).member(null)));
+        grid.action(button("Sửa", () -> new Forms(main).member(grid.selected())));
+        grid.action(button("Đăng ký / Gia hạn", () -> new Forms(main).register(grid.selected())));
+        grid.action(button("Vào phòng", () -> new Forms(main).enter(grid.selected())));
+        if (admin) grid.action(button("Tài khoản", () -> new Forms(main).account(grid.selected())));
         if (admin) grid.action(button("Lưu trữ", () -> {
             Member m = grid.selected();
             archive(m.toString(), () -> c.remove(m));
@@ -64,9 +62,9 @@ class Pages {
         grid.widths(admin ? new int[]{88,160,120,120,125,110,136} : new int[]{88,160,120,120,125,110});
         if (admin) grid.numeric(6);
         if (admin) {
-            grid.action(primary("+   Thêm HLV", () -> forms.trainer(null)));
-            grid.action(button("Sửa", () -> forms.trainer(grid.selected())));
-            grid.action(button("Tài khoản", () -> forms.account(grid.selected())));
+            grid.action(primary("+   Thêm HLV", () -> new Forms(main).trainer(null)));
+            grid.action(button("Sửa", () -> new Forms(main).trainer(grid.selected())));
+            grid.action(button("Tài khoản", () -> new Forms(main).account(grid.selected())));
             grid.action(button("Lưu trữ", () -> {
                 Trainer t = grid.selected();
                 archive(t.toString(), () -> c.remove(t));
@@ -83,8 +81,8 @@ class Pages {
         grid.numeric(2);
         grid.numeric(3);
         if (admin) {
-            grid.action(primary("+   Thêm gói", () -> forms.plan(null)));
-            grid.action(button("Sửa", () -> forms.plan(grid.selected())));
+            grid.action(primary("+   Thêm gói", () -> new Forms(main).plan(null)));
+            grid.action(button("Sửa", () -> new Forms(main).plan(grid.selected())));
             grid.action(button("Lưu trữ", () -> {
                 Plan p = grid.selected();
                 archive(p.toString(), () -> c.remove(p));
@@ -102,7 +100,7 @@ class Pages {
         grid.chronological(2);
         grid.chronological(3);
         if (!c.account().isDesk()) return grid;
-        grid.action(primary("Ghi nhận vào", () -> forms.enter(null)));
+        grid.action(primary("Ghi nhận vào", () -> new Forms(main).enter(null)));
         grid.action(button("Ghi nhận ra", () -> {
             Visit visit = grid.selected();
             if (!visit.isOpen()) throw new GymException("Lượt này đã kết thúc.");
