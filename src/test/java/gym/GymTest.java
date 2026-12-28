@@ -9,6 +9,43 @@ import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GymTest {
+    @Test void customerRegistration() throws Exception {
+        try (Database db = new Database("jdbc:h2:mem:signup;MODE=MySQL", "sa", "")) {
+            GymController c = new GymController(db);
+            MemberDao members = new MemberDao(db);
+            AccountDao accounts = new AccountDao(db);
+            String pass = "test12345";
+            accounts.create("admin", pass, "Quản trị", "ADMIN");
+            members.save(new Member("An", "0900000001", 0));
+            Member existing = members.all().getFirst();
+            assertThrows(GymException.class, () -> c.registerCustomer("Bình", "0900000001", "binh", pass, pass));
+            assertNull(accounts.username(existing));
+            String phone = "0900000002";
+            assertThrows(GymException.class, () -> c.registerCustomer("Bình", "123", "binh", pass, pass));
+            assertThrows(GymException.class, () -> c.registerCustomer("Bình", phone, "binh", pass, "khác"));
+            assertThrows(GymException.class, () -> c.registerCustomer("Bình", phone, "binh", "123", "123"));
+            assertThrows(GymException.class, () -> c.registerCustomer("Bình", phone, "admin", pass, pass));
+            assertEquals(1, members.all().size(), "Không để lại hồ sơ nếu tạo tài khoản thất bại");
+            c.registerCustomer(" Bình ", phone, " binh ", pass, pass);
+            assertThrows(GymException.class, c::account);
+            c.login("binh", pass);
+            assertTrue(c.account().isCustomer());
+            assertEquals(phone, c.myMember().getPhone());
+            assertEquals("Bình", c.myMember().getName());
+            assertNull(c.myMember().getExpiry());
+            assertNull(c.myTrainer());
+            assertTrue(c.invoices().isEmpty());
+            assertThrows(GymException.class, c::members);
+            assertThrows(GymException.class, () -> c.createAccount(existing, "an1", pass));
+            c.login("admin", pass);
+            c.createAccount(existing, "an1", pass);
+            assertEquals("an1", c.username(existing));
+            c.remove(existing);
+            c.logout();
+            assertThrows(GymException.class, () -> c.registerCustomer("An", "0900000001", "an2", pass, pass));
+        }
+    }
+
     @Test void dateRules() {
         LocalDate day = LocalDate.of(2026, 12, 14);
         Member m = new Member(1, "An", "0900000000", 0, day);
