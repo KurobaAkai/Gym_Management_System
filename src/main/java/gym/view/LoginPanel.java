@@ -50,54 +50,29 @@ public class LoginPanel extends JPanel {
         parent.add(item);
     }
 
-    // Vẽ đĩa tạ theo tỷ lệ của nửa trái cửa sổ.
     private static class Cover extends JPanel {
+        private static final Image PHOTO =
+                new ImageIcon(Cover.class.getResource("/images/gym.png")).getImage();
+
+        @Override
         protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
             Graphics2D b = smooth(g);
             int w = getWidth(), h = getHeight();
-            b.setPaint(new GradientPaint(0, 0, NAVY, w, h, new Color(0x142F79)));
-            b.fillRect(0, 0, w, h);
-            b.setColor(new Color(255,255,255,24));
-            for (int i = -h; i < w; i += 32) b.drawLine(i, h, i + h, 0);
+
+            // Phủ kín khung, giữ tỷ lệ ảnh và cắt đều phần dư ở hai bên hoặc trên dưới.
+            double scale = Math.max((double) w / PHOTO.getWidth(null), (double) h / PHOTO.getHeight(null));
+            int width = (int) Math.ceil(PHOTO.getWidth(null) * scale);
+            int height = (int) Math.ceil(PHOTO.getHeight(null) * scale);
+            b.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            b.drawImage(PHOTO, (w - width) / 2, (h - height) / 2, width, height, this);
+
             b.setColor(BLUE);
             b.fillRoundRect(48, 44, 44, 44, 15, 15);
             new Symbol(2, Color.WHITE).paintIcon(this, b, 59, 55);
             b.setColor(Color.WHITE);
             b.setFont(font(27, true));
             b.drawString("GymPro", 104, 75);
-
-            Graphics2D plate = (Graphics2D)b.create();
-            plate.translate(w * 0.56, h * 0.43);
-            double scale = Math.min(w / 530.0, h / 720.0);
-            plate.scale(scale, scale);
-            plate.rotate(-0.35);
-            plate.scale(0.83, 1);
-            for (int dx = 60; dx >= 0; dx -= 2) {
-                plate.setPaint(new GradientPaint(0,-155,new Color(0x568FFF),0,90,new Color(0x03184B)));
-                plate.fillOval(-155 + dx, -155, 310, 310);
-                if (dx % 14 == 0) {
-                    plate.setColor(new Color(0x0A2984));
-                    plate.drawOval(-155 + dx, -155, 310, 310);
-                }
-            }
-            plate.setPaint(new GradientPaint(-130,-120,new Color(0x72D5FF),110,100,new Color(0x1842DD)));
-            plate.fillOval(-155,-155,310,310);
-            plate.setStroke(new BasicStroke(5));
-            for (int r : new int[]{143, 130, 68}) {
-                plate.setColor(new Color(255,255,255,108));
-                plate.drawOval(-r, -r, 2*r, 2*r);
-                plate.setColor(new Color(18,45,165,130));
-                plate.drawOval(-r+2, -r+3, 2*r, 2*r);
-            }
-            plate.setColor(new Color(0xD9EDFF));
-            plate.fillOval(-48,-48,96,96);
-            plate.setColor(NAVY);
-            plate.fillOval(-34,-34,68,68);
-            plate.setColor(Color.WHITE);
-            plate.setFont(font(24, true));
-            plate.drawString("20 KG", -36, -89);
-            plate.drawString("GYMPRO", -51, 103);
-            plate.dispose();
 
             b.setFont(font(32, true));
             b.drawString("Quản lý phòng tập", 48, h - 130);
