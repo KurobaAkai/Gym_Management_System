@@ -1,0 +1,44 @@
+@startuml
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+skinparam participantBackgroundColor #EDF4FF
+skinparam participantBorderColor #2859ED
+skinparam sequenceArrowColor #384C70
+skinparam sequenceMessageAlign center
+title GymPro   /   Khách mới đăng ký tài khoản hội viên
+actor "Khách mới" as Guest
+participant LoginPanel as View
+participant GymController as C
+participant Database as DB
+participant MemberDao as M
+participant AccountDao as A
+Guest -> View : Điền thông tin và chọn Tạo tài khoản
+View -> C : registerCustomer(name, phone, user, password, confirm)
+C -> C : Kiểm tra phiên và mật khẩu xác nhận\nTạo Member để kiểm tra họ tên, số điện thoại
+break Dữ liệu đầu vào không hợp lệ
+  C --> View : GymException
+  View --> Guest : Báo lỗi và giữ form để sửa
+end
+C -> DB : transaction(action)
+DB -> DB : setAutoCommit(false)
+DB -> C : action.run()
+C -> M : insert(customer)
+M -> DB : prepareInsert(...) với RETURN_GENERATED_KEYS
+DB --> M : PreparedStatement
+M -> M : executeUpdate() và getGeneratedKeys()
+M --> C : Member mang ID vừa cấp
+C -> A : link(saved, user, password)
+A -> A : Kiểm tra tài khoản và băm mật khẩu
+A -> DB : Ghi accounts với vai trò CUSTOMER
+A -> DB : Ghi account_links với member_id vừa cấp
+alt Ghi thành công cả ba bảng
+  DB -> DB : commit()
+  DB --> C : Hoàn tất giao dịch
+  C --> View : Đăng ký thành công
+  View --> Guest : Điền sẵn tên đăng nhập, yêu cầu nhập mật khẩu
+else Lỗi tại bất kỳ bước nào trong giao dịch
+  DB -> DB : rollback()
+  C --> View : Chuyển ngoại lệ đến Ui.run()
+  View --> Guest : Báo lỗi và giữ form để sửa
+end
+@enduml
