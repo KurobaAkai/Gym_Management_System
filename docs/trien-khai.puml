@@ -21,7 +21,7 @@ node "Máy người dùng" {
   artifact "Driver H2" as H
   artifact "MySQL Connector/J" as Y
  }
- artifact "data/student.mv.db" as File
+ artifact "data/demo16.mv.db" as File
 }
 node "Máy chủ MySQL" {
  database "gym_student" as SQL

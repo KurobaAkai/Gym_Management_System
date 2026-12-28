@@ -7,6 +7,10 @@ import java.util.List;
 
 // Dữ liệu minh họa chỉ tạo khi khởi chạy lần đầu. Không ghi đè dữ liệu của người dùng.
 public class SampleData {
+    private static final String DEMO_TRAINER = "Trần Văn Thọ";
+    private static final String DEMO_CUSTOMER = "Chu Tiến Dũng";
+    private static final String SECOND_CUSTOMER = "Phạm Tiến Dũng";
+
     public static void initialize(Database db, boolean demo) throws SQLException {
         AccountDao accounts = new AccountDao(db);
         if (!accounts.empty()) {
@@ -37,13 +41,13 @@ public class SampleData {
         AccountDao accounts = new AccountDao(db);
         WorkoutDao workouts = new WorkoutDao(db);
         for (Trainer t : new TrainerDao(db).all(true)) {
-            if (!t.isWorking() || !t.getPhone().equals("0900000111") || !t.getName().equals("Ngô Tuấn Anh")) continue;
+            if (!t.isWorking() || !t.getPhone().equals("0981000024") || !t.getName().equals(DEMO_TRAINER)) continue;
             if (accounts.username(t) != null) return;
             for (Member m : new MemberDao(db).assigned(t.getId())) {
-                if (!m.getPhone().equals("0981000024") || !m.getName().equals("Trần Thu Giang")) continue;
+                if (!m.getPhone().equals("0981000027") || !m.getName().equals(DEMO_CUSTOMER)) continue;
                 if (accounts.username(m) != null || workouts.profile(m.getId()) != null) return;
                 for (Member second : new MemberDao(db).assigned(t.getId())) {
-                    if (second.getPhone().equals("0981000020") && second.getName().equals("Cao Anh Thư")
+                    if (second.getPhone().equals("0981000026") && second.getName().equals(SECOND_CUSTOMER)
                             && workouts.profile(second.getId()) == null && workouts.list(second.getId(), t.getId(), true).isEmpty()) {
                         workouts.saveProfile(second.getId(), new FitnessProfile("Cải thiện kỹ thuật", "Đã tập 6 tháng",
                                 "Mình muốn được quan sát và góp ý tư thế khi tập với dây."));
@@ -76,6 +80,7 @@ public class SampleData {
         trainers.save(new Trainer(0, "Ngô Tuấn Anh", "0900000111", "Thể hình", "06:00 – 14:00", 12000000, true));
         trainers.save(new Trainer(0, "Trần Mai Chi", "0900000222", "Yoga", "14:00 – 22:00", 11000000, true));
         trainers.save(new Trainer(0, "Lý Đức Long", "0900000333", "Boxing", "08:00 – 16:00", 13000000, true));
+        trainers.save(new Trainer(0, DEMO_TRAINER, "0981000024", "Thể lực", "08:00 – 18:00", 12000000, true));
         var coaches = trainers.all(true);
         PlanDao plans = new PlanDao(db);
         plans.save(new Plan(0, "Cơ bản", 1, 350000));
@@ -84,41 +89,47 @@ public class SampleData {
         plans.save(new Plan(0, "Toàn diện", 12, 3000000));
         List<Plan> catalog = plans.all();
 
-        String[] names = {"Lê Hồng Quân", "Trần Gia Hân", "Võ Khánh Linh", "Đào Văn Phúc", "Hồ Việt Dũng",
-                "Bùi Thu Trang", "Phạm Ngọc Hà", "Vũ Anh Tú", "Lê Gia Bảo", "Nguyễn Huy Hoàng", "Đỗ Khánh An",
-                "Trần Mỹ Duyên", "Phạm Thu Thảo", "Phan Quang Minh", "Võ Đức Anh", "Tạ Hải Yến", "Đỗ Thanh Vân",
-                "Dương Việt Anh", "Ngô Kim Ngân", "Mai Bảo Châu", "Cao Anh Thư", "Nguyễn Thanh Sơn", "Trịnh Minh Trí",
-                "Lưu Hải Nam", "Trần Thu Giang", "Nguyễn Hữu Đạt", "Phạm Minh Khoa", "Lê Thùy Dương"};
+        String[] names = {
+                "Hoàng Bảo Minh", "Đinh Việt Dũng", "Hoàng Bảo Long", "Hoàng Gia Nhật Anh",
+                "Vũ Duy Tiến Thành", "Vũ Nhất Phong", "Phạm Trung Hiếu", "Nguyễn Thọ Anh Đức",
+                "Nguyễn Chí Kiên", "Nguyễn Gia Bảo", "Nguyễn Ngọc Hùng", "Phùng Đoài Anh",
+                "Nguyễn Việt Dũng", SECOND_CUSTOMER, DEMO_CUSTOMER
+        };
         MemberDao members = new MemberDao(db);
-        for (int i = 0; i < names.length; i++) {
-            int trainer = i % 4 == 3 ? 0 : coaches.get(i % 4).getId();
-            members.save(new Member(names[i], "098100%04d".formatted(i), trainer));
+        // Bỏ mã HV0025 của Thọ để giữ nguyên mã và số điện thoại của các hội viên còn lại.
+        int id = 13;
+        for (String name : names) {
+            if (id == 25) id++;
+            int slot = (id - 13) % 4;
+            Integer trainer = slot == 3 ? null : coaches.get(slot).getId();
+            if (name.equals(DEMO_CUSTOMER) || name.equals(SECOND_CUSTOMER)) {
+                trainer = coaches.getLast().getId();
+            }
+            db.update("INSERT INTO members(id,full_name,phone,trainer_id) VALUES(?,?,?,?)",
+                    id, name, "098100%04d".formatted(id - 1), trainer);
+            id++;
         }
 
         ActivityDao activity = new ActivityDao(db);
         LocalDateTime now = LocalDateTime.now().withNano(0);
-        List<Member> list = members.all();
-        for (int i = 0; i < list.size() - 2; i++) {
-            Member m = list.get(i);
+        for (Member m : members.all()) {
+            if (m.getId() <= 14) continue;
+            int i = 28 - m.getId();
             int monthsAgo = i / 5;
             LocalDateTime paid = now.minusMonths(monthsAgo).minusMinutes(i + 3);
-            Plan plan = catalog.get(switch (monthsAgo) {
-                case 0 -> i % 4;
-                case 1 -> 1;
-                case 2 -> i % 2 + 1;
-                case 3 -> 2;
-                default -> i % 3;
-            });
-            if (i >= 18 && i <= 21) {
-                plan = catalog.get(1);
-                paid = now.minusMonths(3).plusDays(i - 16);
+            Plan plan = catalog.get(monthsAgo == 0 ? i % 4 : 1);
+            if (i == 9 || i == 10) {
+                // Hai gói sắp hết hạn để minh họa cảnh báo trên trang tổng quan.
+                paid = now.minusMonths(3).plusDays(i - 6);
+            } else if (i >= 12) {
+                plan = catalog.get(0);
             }
             LocalDate start = paid.toLocalDate();
             members.setExpiry(m.getId(), plan.endDate(start));
             boolean cash = i % 2 == 0;
             activity.addInvoice(m, plan, start, cash ? "Tiền mặt" : "Chuyển khoản",
                     cash ? null : "DEMO" + i, paid);
-            if (i >= 5 && i < 15) {
+            if (i >= 5 && i < 12) {
                 LocalDateTime entered = now.minusMinutes(10L * i);
                 if (i < 9) activity.enter(m.getId(), entered);
                 else db.update("INSERT INTO visits(member_id,entered,exited) VALUES(?,?,?)",

@@ -9,6 +9,43 @@ import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GymTest {
+    @Test void demoMembers() throws Exception {
+        try (Database db = new Database("jdbc:h2:mem:demoMembers;MODE=MySQL", "sa", "")) {
+            SampleData.initialize(db, true);
+            SampleData.initialize(db, true);
+            GymController c = new GymController(db);
+            c.login("admin", "admin12345");
+            var members = c.members();
+            assertEquals(15, members.size());
+            assertEquals(15, members.stream().map(Member::getName).distinct().count());
+            assertTrue(members.stream().noneMatch(m -> m.getName().equals("Trần Văn Thọ")));
+            assertEquals(4, c.trainers().size());
+            assertEquals(13, c.invoices().size());
+            for (Invoice bill : c.invoices()) {
+                assertTrue(members.stream().anyMatch(m -> m.getId() == bill.memberId()
+                        && m.getName().equals(bill.memberName())));
+            }
+            c.login("customer", "customer12345");
+            assertEquals("Chu Tiến Dũng", c.myMember().getName());
+            assertEquals("Trần Văn Thọ", c.myTrainer().getName());
+            assertEquals(4, c.workouts(c.myMember().getId()).size());
+            c.login("trainer", "trainer12345");
+            assertEquals("Trần Văn Thọ", c.myTrainer().getName());
+            assertEquals(2, c.roster().size());
+            assertEquals("Chu Tiến Dũng", c.roster().getFirst().getName());
+            assertEquals("Phạm Tiến Dũng", c.roster().getLast().getName());
+            for (Member m : c.roster()) {
+                assertEquals(c.myTrainer().getId(), m.getTrainerId());
+                assertNotNull(c.fitness(m.getId()));
+                assertFalse(c.workouts(m.getId()).isEmpty());
+            }
+            c.logout();
+            c.registerCustomer("An", "0901000000", "an_test", "test12345", "test12345");
+            c.login("an_test", "test12345");
+            assertTrue(c.myMember().getId() > 28);
+        }
+    }
+
     @Test void customerRegistration() throws Exception {
         try (Database db = new Database("jdbc:h2:mem:signup;MODE=MySQL", "sa", "")) {
             GymController c = new GymController(db);

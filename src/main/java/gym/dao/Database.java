@@ -20,7 +20,7 @@ public class Database implements AutoCloseable {
     }
 
     public static Database open(boolean mysql) throws Exception {
-        if (!mysql) return new Database("jdbc:h2:file:./data/student;MODE=MySQL;DATABASE_TO_LOWER=TRUE", "sa", "");
+        if (!mysql) return new Database("jdbc:h2:file:./data/demo16;MODE=MySQL;DATABASE_TO_LOWER=TRUE", "sa", "");
         var env = System.getenv();
         return new Database(env.getOrDefault("GYM_DB_URL", "jdbc:mysql://localhost:3306/gym_student"),
                 env.getOrDefault("GYM_DB_USER", "gym_student"), env.getOrDefault("GYM_DB_PASSWORD", ""));

@@ -67,7 +67,7 @@ class ScreenTest {
                     find(login, "Quản trị viên").doClick();
                     find(login, "Đăng nhập").doClick();
                     assertTrue(c.account().isAdmin());
-                    assertEquals(28, c.members().size());
+                    assertEquals(15, c.members().size());
                     MainPanel app = new MainPanel(c, true, c::logout);
                     paint(app, "home", 1210, 750);
                     paint(app, "compact", 950, 570);

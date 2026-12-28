@@ -14,7 +14,7 @@
 | Huấn luyện viên | trainer | trainer12345 | Xem hồ sơ và lịch phụ trách, giao bài theo từng hội viên, nhận phản hồi |
 | Hội viên | customer | customer12345 | Cập nhật thể trạng, xem giáo án, ghi nhận hoàn thành, xem HLV, gói, lịch sử tập và thanh toán cá nhân |
 
-Bản demo có 28 hồ sơ mẫu, 3 HLV, 4 gói. Ngày tháng tính theo lần đầu mở app. H2 lưu ở `data/student.mv.db` trong thư mục chạy. Hãy đóng ứng dụng trước khi sao chép dữ liệu. Chỉ mở một bản tại một thời điểm. Muốn demo lại từ đầu, giải nén bản mới vào thư mục khác. Dùng dữ liệu giả vì mật khẩu demo được công khai.
+Bản demo có 15 hội viên, 4 HLV, 4 gói. Ngày tháng tính theo lần đầu mở app. H2 lưu ở `data/demo16.mv.db` trong thư mục chạy. Hãy đóng ứng dụng trước khi sao chép dữ liệu. Chỉ mở một bản tại một thời điểm. Muốn demo lại từ đầu, giải nén bản mới vào thư mục khác. Dùng dữ liệu giả vì mật khẩu demo được công khai.
 
 ![Tổng quan](docs/tong-quan.png)
 
@@ -28,8 +28,8 @@ Khách mới có hồ sơ hội viên, chưa có gói tập và chưa được p
 
 ## Demo giáo án riêng
 
-1. Chọn **Hội viên**. Hồ sơ mẫu là Trần Thu Giang. Bấm **Cập nhật thể trạng** để ghi mục tiêu, kinh nghiệm và lưu ý bạn muốn chia sẻ với HLV. Đăng xuất.
-2. Đăng nhập **Huấn luyện viên**. Chuyển giữa Trần Thu Giang và Cao Anh Thư để so sánh hai giáo án. Chọn lại Giang, bấm **Giao bài tập**, nhập ngày giờ, bài, khối lượng và lời hướng dẫn. Có thể thêm nhiều bài vào cùng một buổi.
+1. Chọn **Hội viên**. Tài khoản `customer` mở hồ sơ Chu Tiến Dũng. Bấm **Cập nhật thể trạng** để ghi mục tiêu, kinh nghiệm và lưu ý bạn muốn chia sẻ với HLV. Đăng xuất.
+2. Đăng nhập **Huấn luyện viên** bằng tài khoản `trainer` của Trần Văn Thọ. Chuyển giữa Chu Tiến Dũng và Phạm Tiến Dũng để so sánh hai giáo án. Chọn lại Chu Tiến Dũng, bấm **Giao bài tập**, nhập ngày giờ, bài, khối lượng và lời hướng dẫn. Có thể thêm nhiều bài vào cùng một buổi.
 3. Trở lại **Hội viên**, chọn **Hoàn thành** trên một bài đã đến ngày tập, nhập cảm nhận. Đăng nhập lại HLV để xem phản hồi dưới bài đã hoàn thành. Dùng **Làm mới** để tải lại dữ liệu.
 4. Khi cần tạo thêm người dùng, đăng nhập **Quản trị viên**, chọn dòng ở trang **Hội viên** hoặc **Huấn luyện viên**, bấm **Tài khoản** để cấp tên đăng nhập và mật khẩu hoặc xem tên đăng nhập đã cấp. Sửa hồ sơ hội viên để phân công HLV.
 
@@ -71,7 +71,7 @@ $env:GYM_STAFF_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Ma
 .\Chay-GymPro.cmd --mysql
 ```
 
-Các lần sau chỉ cần ba biến `GYM_DB_*` và tham số `--mysql`. App tự tạo bảng từ `src/main/resources/schema.sql`. MySQL ban đầu chỉ có admin và staff. Admin thêm HLV, gói, hội viên và cấp tài khoản từ từng hồ sơ. Bản cập nhật tự tạo thêm account_links, fitness_profiles và workouts. Khi nâng cấp demo cũ, hai tài khoản mẫu chỉ được tạo nếu hồ sơ gốc của Ngô Tuấn Anh và Trần Thu Giang vẫn khớp, còn liên kết và chưa có tài khoản. Nếu dữ liệu cũ đã thay đổi, hãy cấp tài khoản từ giao diện Admin. Dữ liệu demo H2 và MySQL độc lập. Khi chạy bản MySQL, lỗi kết nối sẽ hiện thông báo và dừng.
+Các lần sau chỉ cần ba biến `GYM_DB_*` và tham số `--mysql`. App tự tạo bảng từ `src/main/resources/schema.sql`. MySQL ban đầu chỉ có admin và staff. Admin thêm HLV, gói, hội viên và cấp tài khoản từ từng hồ sơ. Bản cập nhật tự tạo thêm account_links, fitness_profiles và workouts. Khi nâng cấp demo cũ, hai tài khoản mẫu chỉ được tạo nếu hồ sơ gốc của Trần Văn Thọ và Chu Tiến Dũng vẫn khớp, vẫn cùng phân công và chưa có tài khoản. Nếu dữ liệu cũ đã thay đổi, hãy cấp tài khoản từ giao diện Admin. Dữ liệu demo H2 và MySQL độc lập. Khi chạy bản MySQL, lỗi kết nối sẽ hiện thông báo và dừng.
 
 ## Chức năng và phạm vi
 
