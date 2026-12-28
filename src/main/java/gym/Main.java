@@ -9,7 +9,7 @@ import java.awt.*;
 import java.util.Arrays;
 
 public class Main {
-    private final JFrame window = new JFrame("GymPro  •  Student Edition");
+    private final JFrame window = new JFrame("Gym Pro Max");
     private final GymController controller;
     private final boolean demo;
 
