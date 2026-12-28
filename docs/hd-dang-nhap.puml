@@ -1,0 +1,35 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam ArrowColor #274C72
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #EFF6FF
+skinparam classBorderColor #24599B
+skinparam activityBackgroundColor #EDF5FF
+skinparam activityBorderColor #24599B
+skinparam activityDiamondBackgroundColor #C3ECE5
+skinparam participantBackgroundColor #EDF5FF
+skinparam participantBorderColor #24599B
+skinparam sequenceArrowColor #274C72
+skinparam dpi 155
+start
+:Nhập tên và mật khẩu;
+:Xóa phiên trước, tìm tài khoản;
+if (Khớp mật khẩu?) then (Có)
+  if (Vai trò và hồ sơ hợp lệ?) then (Có)
+    :Lưu tài khoản hiện tại;
+    if (Admin hoặc Staff?) then (Có)
+      :Mở tổng quan tại quầy;
+    else (Không)
+      :Mở giáo án theo vai trò;
+    endif
+  else (Không)
+    :Báo hồ sơ không khả dụng;
+  endif
+else (Không)
+  :Báo sai thông tin đăng nhập;
+endif
+stop
+@enduml
