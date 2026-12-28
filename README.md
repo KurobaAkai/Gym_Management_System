@@ -84,7 +84,6 @@ Các lần sau chỉ cần ba biến `GYM_DB_*` và tham số `--mysql`. App t�
 
 ## Tài liệu học và kiểm thử
 
-- [Lộ trình 7 ngày, kịch bản demo và câu hỏi vấn đáp](docs/ON-BAO-VE.md)
 - [Sơ đồ lớp](docs/lop.png) · [Use case](docs/chuc-nang.png) · [Hoạt động đăng nhập](docs/hd-dang-nhap.png) · [Cơ sở dữ liệu Crow’s Foot](docs/du-lieu.svg)
 - Sơ đồ trình tự cho [đăng ký tài khoản](docs/dang-ky-tai-khoan.png), [giao bài](docs/giao-bai.png) và [gia hạn gói tập](docs/gia-han.png).
 - [Thành phần ứng dụng](docs/thanh-phan.png) · [Triển khai H2 và MySQL](docs/trien-khai.png). Mỗi sơ đồ UML có tệp nguồn `.puml` cùng tên trong `docs/`.
