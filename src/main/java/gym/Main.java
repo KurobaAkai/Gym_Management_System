@@ -38,15 +38,9 @@ public class Main {
 
     public static void main(String[] args) {
         boolean demo = !Arrays.asList(args).contains("--mysql");
-        boolean check = Arrays.asList(args).contains("--check");
         try {
             Database db = Database.open(!demo);
             SampleData.initialize(db, demo);
-            if (check) {
-                System.out.println((demo ? "H2" : "MySQL") + " OK | members = " + new MemberDao(db).all().size());
-                db.close();
-                return;
-            }
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
                 try { db.close(); } catch (Exception e) { e.printStackTrace(); }
             }));
@@ -59,7 +53,7 @@ public class Main {
             String message = e instanceof GymException ? e.getMessage() : demo
                     ? "Không mở được dữ liệu. Hãy đóng bản GymPro khác và kiểm tra quyền ghi thư mục data."
                     : "Kiểm tra MySQL, tên database, tài khoản và mật khẩu. Xem README.md.";
-            if (!check) JOptionPane.showMessageDialog(null, message, "GymPro", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(null, message, "GymPro", JOptionPane.ERROR_MESSAGE);
             System.exit(1);
         }
     }

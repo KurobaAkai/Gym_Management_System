@@ -44,11 +44,10 @@ Mở thư mục chứa `pom.xml` bằng IntelliJ IDEA hoặc NetBeans, chọn JD
 
 ```powershell
 .\mvnw.cmd clean verify
-java -jar target\GymProStudent.jar --check
 .\Chay-GymPro.cmd
 ```
 
-Lệnh `--check` khởi tạo dữ liệu nếu chưa có rồi in số hội viên và thoát. Sau khi sửa mã, chạy lại Maven hoặc chạy trực tiếp lớp Main trong IDE. File cmd ưu tiên JAR có sẵn. Trên macOS hoặc Linux dùng `./mvnw clean verify` rồi `java -jar target/GymProStudent.jar`.
+Sau khi sửa mã, chạy lại Maven hoặc chạy trực tiếp lớp Main trong IDE. File cmd ưu tiên JAR có sẵn. Trên macOS hoặc Linux dùng `./mvnw clean verify` rồi `java -jar target/GymProStudent.jar`.
 
 ## MySQL tùy chọn
 
